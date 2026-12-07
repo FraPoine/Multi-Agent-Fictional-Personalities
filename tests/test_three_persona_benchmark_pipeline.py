@@ -161,6 +161,23 @@ def test_other_speaker_can_mask_poirot_aliases(sources):
     assert _anonymize(text, sources[2][0], IDS['sherlock']) == ('[name] and [name] both considered it.', None, 2)
 
 
+@pytest.mark.parametrize(('text', 'expected', 'count'), [
+    ('Quite right, Professor—but the evidence remains uncertain.', 'Quite right, [name]—but the evidence remains uncertain.', 1),
+    ('Precisely, Professor.', 'Precisely, [name].', 1),
+    ('Professor, Layton has a point.', '[name], [name] has a point.', 2),
+    ('A professor studies the evidence.', 'A professor studies the evidence.', 0),
+    ('The professor, who teaches history, agrees.', 'The professor, who teaches history, agrees.', 0),
+    ('Professor Smith reviewed the notes.', 'Professor Smith reviewed the notes.', 0),
+    ('She became a Professor.', 'She became a Professor.', 0),
+])
+def test_professor_title_only_masked_as_address(sources, text, expected, count):
+    assert _anonymize(text, sources[2][0], IDS['sherlock']) == (expected, None, count)
+
+
+def test_professor_address_by_layton_is_ambiguous(sources):
+    assert _anonymize('Precisely, Professor.', sources[2][0], IDS['layton']) == (None, 'unsafe_name_reference', 0)
+
+
 def test_duplicate_sources_rejected(sources):
     _, manifest, _ = sources
     data = yaml.safe_load(manifest.read_text())

@@ -20,6 +20,7 @@ from multi_agent_personalities.models.identifiers import validate_run_id
 
 IDS = {"sherlock": "sherlock_holmes", "poirot": "hercule_poirot", "layton": "professor_layton"}
 ALIASES = re.compile(r"\b(?:sherlock(?:\s+holmes)?|holmes|hercule(?:\s+poirot)?|poirot|(?:professor\s+)?(?:hershel\s+)?layton|hershel)\b", re.I)
+PROFESSOR_ADDRESS = re.compile(r"(?P<prefix>,\s+|^)(?P<title>Professor)(?=\s*[,!.?—])")
 SELF = re.compile(r"\b(?:i\s+am|i'm|my\s+name\s+is|call\s+me|this\s+is)\s+(?:(?:the|professor|detective|mr\.?|monsieur)\s+)?(?:sherlock|holmes|hercule|poirot|hershel|layton)\b", re.I)
 OWN_NAMES = {
     "sherlock_holmes": re.compile(r"\b(?:sherlock|holmes)\b", re.I),
@@ -115,6 +116,12 @@ def _anonymize(text, run, speaker):
     if re.search(r"\[name\]", text, re.I):
         return None, "unsafe_name_reference", 0
     masked, count = ALIASES.subn("[name]", text)
+    # A standalone, capitalized vocative is an identifying address in this
+    # three-persona conversation; ordinary mentions of professors are not.
+    if speaker == IDS["layton"] and PROFESSOR_ADDRESS.search(masked):
+        return None, "unsafe_name_reference", 0
+    masked, titles = PROFESSOR_ADDRESS.subn(lambda match: match.group("prefix") + "[name]", masked)
+    count += titles
     return masked, None, count
 
 
