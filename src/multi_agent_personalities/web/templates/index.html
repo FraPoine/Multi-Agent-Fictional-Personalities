@@ -149,7 +149,7 @@
                         <option value="{{ variant }}"{% if prompt_variant_value == variant %} selected{% endif %}>{{ variant }}</option>
                         {% endfor %}
                     </select>
-                    <p class="field-note">dialogue_v2 is an experimental dialogue strategy.</p>
+                    <p class="field-note">dialogue_v2 and dialogue_v3 are experimental dialogue strategies.</p>
                     {% if field_errors.get("prompt_variant") %}
                     <p class="field-error" id="prompt-variant-error">{{ field_errors.get("prompt_variant") }}</p>
                     {% endif %}

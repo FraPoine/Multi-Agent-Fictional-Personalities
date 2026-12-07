@@ -1366,9 +1366,10 @@ def test_prompt_selector_defaults_to_baseline(web_client) -> None:
     assert selector is not None
     assert '<option value="baseline_v1" selected>baseline_v1</option>' in selector.group(1)
     assert '<option value="dialogue_v2">dialogue_v2</option>' in selector.group(1)
+    assert '<option value="dialogue_v3">dialogue_v3</option>' in selector.group(1)
 
 
-@pytest.mark.parametrize("variant", ["baseline_v1", "dialogue_v2"])
+@pytest.mark.parametrize("variant", ["baseline_v1", "dialogue_v2", "dialogue_v3"])
 @pytest.mark.parametrize("provider", ["mock", "copilot"])
 def test_web_prompt_selection_reaches_service_and_saved_metadata(web_client, monkeypatch, variant, provider) -> None:
     from tests.test_live_conversation_service import RecordingProvider
@@ -1410,7 +1411,7 @@ def test_web_rejects_unknown_prompt_before_service(web_client, monkeypatch) -> N
     monkeypatch.setattr(web_module, "run_conversation", fail)
     response = client.post("/conversations", data={**VALID_FORM_DATA, "prompt_variant": "unknown"})
     assert_html_response(response, 400)
-    assert "Select baseline_v1 or dialogue_v2." in response.text
+    assert "Select baseline_v1, dialogue_v2, or dialogue_v3." in response.text
     assert not (output_root / "conversations").exists()
 
 

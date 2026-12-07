@@ -29,6 +29,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--topic", required=True)
     parser.add_argument("--turn-count", type=_positive_integer, default=6)
     parser.add_argument("--provider", default="mock")
+    parser.add_argument("--prompt-variant", default="baseline_v1")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output-root", type=Path, default=Path("outputs"))
     parser.add_argument("--run-id")
@@ -47,6 +48,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             character_slugs=args.characters,
             topic=args.topic,
             turn_count=args.turn_count,
+            prompt_variant=args.prompt_variant,
             seed=args.seed,
             output_root=args.output_root,
             run_id=args.run_id,

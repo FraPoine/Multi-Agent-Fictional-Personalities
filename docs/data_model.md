@@ -357,7 +357,7 @@ used to construct new snapshots.
 - transcript: `<output_root>/conversations/runs/{run_id}/transcript.md`
 
 New standard conversation runs also contain `prompt_variant` (`baseline_v1` or
-`dialogue_v2`) and `prompt_template_sha256` (64 lowercase hexadecimal characters).
+`dialogue_v2`, or `dialogue_v3`) and `prompt_template_sha256` (64 lowercase hexadecimal characters).
 Both must be supplied together or both be absent/`null`. Legacy artifacts load
 without inferring a variant or template hash. Metadata lives only on the run,
 not each message. The hash identifies ordered template sources, not rendered

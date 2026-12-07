@@ -5,7 +5,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Literal
 
-PromptVariant = Literal["baseline_v1", "dialogue_v2"]
+PromptVariant = Literal["baseline_v1", "dialogue_v2", "dialogue_v3"]
 PROMPT_DIRECTORY = Path(__file__).resolve().parents[2] / "prompts"
 # Ordering is part of the fingerprint format. Paths are relative to prompts/.
 PROMPT_SOURCES = MappingProxyType({
@@ -14,6 +14,11 @@ PROMPT_SOURCES = MappingProxyType({
         "agent_system_prompt.j2",
         "conversation/dialogue_policy_v2.md",
         "conversation/dialogue_turn_v2.md",
+    ),
+    "dialogue_v3": (
+        "agent_system_prompt.j2",
+        "conversation/dialogue_policy_v3.md",
+        "conversation/dialogue_turn_v3.md",
     ),
 })
 

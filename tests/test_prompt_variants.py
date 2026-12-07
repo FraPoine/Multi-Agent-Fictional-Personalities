@@ -17,8 +17,9 @@ from tests.test_agent_runtime import SpyProvider, call_runtime, make_message
 from tests.test_live_conversation_service import RecordingProvider, run_live, REPOSITORY_ROOT
 
 
+@pytest.mark.parametrize("variant", ["dialogue_v2", "dialogue_v3"])
 @pytest.mark.parametrize("slug", ["sherlock", "poirot", "layton", "kogoro"])
-def test_dialogue_renders_complete_persona_and_literal_context(slug: str) -> None:
+def test_dialogue_renders_complete_persona_and_literal_context(slug: str, variant: str) -> None:
     config = character_registry(REPOSITORY_ROOT)[slug]
     source_before = config.live_persona_path.read_bytes()
     persona = Persona.model_validate_json(source_before)
@@ -30,14 +31,14 @@ def test_dialogue_renders_complete_persona_and_literal_context(slug: str) -> Non
     topic = "{{ conversation_history }} {persona_profile} {% invalid %}"
     provider = SpyProvider()
     call_runtime(persona, provider, history=history, turn_index=2,
-                 topic=topic, prompt_variant="dialogue_v2")
+                 topic=topic, prompt_variant=variant)
     assert len(provider.calls) == 1
     prompt, task = provider.calls[0]
     assert task == "agent_reply"
     assert persona.description in prompt
     for field in ("speaking_style", "reasoning_style", "personality_traits", "behavior_rules", "example_messages"):
         assert all(value in prompt for value in getattr(persona, field))
-    policy = (PROMPT_DIRECTORY / "conversation/dialogue_policy_v2.md").read_text().strip()
+    policy = (PROMPT_DIRECTORY / f"conversation/dialogue_policy_{variant[-2:]}.md").read_text().strip()
     assert policy in prompt
     assert topic in prompt
     first = f"[Turn 0] First: {history[0].text}"
@@ -48,14 +49,15 @@ def test_dialogue_renders_complete_persona_and_literal_context(slug: str) -> Non
     assert persona.model_dump_json() == snapshot
 
 
-def test_shared_dialogue_templates_have_no_character_scripts() -> None:
+@pytest.mark.parametrize("variant", ["dialogue_v2", "dialogue_v3"])
+def test_shared_dialogue_templates_have_no_character_scripts(variant: str) -> None:
     text = "\n".join((PROMPT_DIRECTORY / name).read_text().lower()
-                     for name in PROMPT_SOURCES["dialogue_v2"][1:])
+                     for name in PROMPT_SOURCES[variant][1:])
     for name in ("sherlock", "holmes", "poirot", "layton", "kogoro", "mori", "mouri"):
         assert name not in text
 
 
-@pytest.mark.parametrize("variant", ["baseline_v1", "dialogue_v2"])
+@pytest.mark.parametrize("variant", ["baseline_v1", "dialogue_v2", "dialogue_v3"])
 def test_fingerprint_follows_documented_manifest_and_raw_bytes(variant: str, tmp_path: Path) -> None:
     shutil.copytree(PROMPT_DIRECTORY, tmp_path / "prompts")
     directory = tmp_path / "prompts"
@@ -95,7 +97,8 @@ def test_variants_are_isolated_across_concurrent_and_sequential_runs(tmp_path: P
             "kogoro_mouri", "professor_layton", "hercule_poirot", "sherlock_holmes",
         ] * 2
         for turn, (_, _, prompt) in enumerate(calls):
-            assert ("## Conversation policy — dialogue_v2" in prompt) == (variant == "dialogue_v2")
+            for version in ("dialogue_v2", "dialogue_v3"):
+                assert (f"## Conversation policy — {version}" in prompt) == (variant == version)
             for previous in result.run.messages[:turn]:
                 assert f"[Turn {previous.turn_index}] {previous.speaker_name}: {previous.text}" in prompt
         restored = ConversationRun.model_validate_json((result.artifact_directory / "run.json").read_text())
@@ -107,7 +110,8 @@ def test_variants_are_isolated_across_concurrent_and_sequential_runs(tmp_path: P
         second = pool.submit(execute, 1, "dialogue_v2")
         baseline, dialogue = first.result(), second.result()
     assert baseline.messages == dialogue.messages
-    assert execute(2, "baseline_v1").messages == baseline.messages
+    assert execute(2, "dialogue_v3").messages == baseline.messages
+    assert execute(3, "baseline_v1").messages == baseline.messages
 
 
 @pytest.mark.parametrize("provider", ["mock", "copilot"])
@@ -136,13 +140,27 @@ def test_run_prompt_metadata_is_validated(tmp_path: Path, updates: dict) -> None
 
 def test_mock_outputs_and_metadata_are_unchanged_between_variants(tmp_path: Path) -> None:
     runs = []
-    for variant in ("baseline_v1", "dialogue_v2"):
+    for variant in ("baseline_v1", "dialogue_v2", "dialogue_v3"):
         runs.append(run_live(
             tmp_path / variant, provider="mock", copilot_model=None,
             prompt_variant=variant, character_slugs=["sherlock", "poirot", "layton", "kogoro"],
             turn_count=8, factory=lambda model: pytest.fail("mock must not construct Copilot"),
         ).run)
-    assert runs[0].messages == runs[1].messages
+    assert runs[0].messages == runs[1].messages == runs[2].messages
     assert runs[0].character_ids == runs[1].character_ids
     assert runs[0].provider == runs[1].provider == "mock"
     assert runs[0].model == runs[1].model == "mock-round-robin"
+
+
+def test_existing_variant_fingerprints_remain_frozen() -> None:
+    assert prompt_template_sha256("baseline_v1") == "143b2519162d93da36b07df122478b4da228a6a154b1a161773a9f587ad04f7c"
+    assert prompt_template_sha256("dialogue_v2") == "02f175181b1d27d2e3a7b562228a1598697334963fcccecac7b2f52c41185589"
+
+
+def test_v3_template_changes_do_not_affect_other_fingerprints(tmp_path: Path) -> None:
+    shutil.copytree(PROMPT_DIRECTORY, tmp_path / "prompts")
+    directory = tmp_path / "prompts"
+    (directory / "conversation/dialogue_policy_v3.md").write_text("Changed policy")
+    for variant in ("baseline_v1", "dialogue_v2"):
+        assert prompt_template_sha256(variant, directory) == prompt_template_sha256(variant)
+    assert prompt_template_sha256("dialogue_v3", directory) != prompt_template_sha256("dialogue_v3")

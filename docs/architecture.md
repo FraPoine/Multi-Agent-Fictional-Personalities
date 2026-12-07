@@ -1163,7 +1163,7 @@ Each log should record:
 
 ## Conversation prompt variants
 
-`prompt_variants.py` defines an immutable two-entry registry. `baseline_v1` is
+`prompt_variants.py` defines an immutable three-entry registry. `baseline_v1` is
 the default on `run_conversation()`, `run_mock_conversation()`, `simulate_chat()`,
 `generate_participant_reply()`, and `generate_reply()`. Unknown selections fail
 before generation (at the service boundary, before provider construction).
@@ -1210,6 +1210,7 @@ The source manifest order is fixed:
 | --- | --- |
 | `baseline_v1` | `agent_system_prompt.j2`, `agent_reply.md` |
 | `dialogue_v2` | `agent_system_prompt.j2`, `conversation/dialogue_policy_v2.md`, `conversation/dialogue_turn_v2.md` |
+| `dialogue_v3` | `agent_system_prompt.j2`, `conversation/dialogue_policy_v3.md`, `conversation/dialogue_turn_v3.md` |
 
 The SHA-256 input concatenates, for each path in that order: its UTF-8 path
 length as an unsigned 8-byte big-endian integer, its UTF-8 path bytes, its raw
@@ -1341,3 +1342,7 @@ generates and validates the immutable `FinalTheory` before replacement, so
 provider or structured-output failures leave the prior snapshot registered.
 Completed snapshots remain on the same detail route. Presentation suppresses
 all mutation forms while routes independently reject stale direct POSTs.
+
+`dialogue_v3` uses the same composition and history handling as V2, with its own
+policy and turn templates. Its persona-first selective attention and behavioral
+characterization are experimental hypotheses, not validated improvements.

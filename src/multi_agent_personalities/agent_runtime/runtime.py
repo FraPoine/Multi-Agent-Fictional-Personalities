@@ -69,13 +69,13 @@ def _build_reply_prompt(
 ) -> str:
     """Resolve the versioned reply prompt using existing persona rendering."""
     validate_prompt_variant(prompt_variant)
-    if prompt_variant == "dialogue_v2":
+    if prompt_variant in ("dialogue_v2", "dialogue_v3"):
         identity = build_system_prompt(persona, _PROMPT_DIRECTORY).strip()
         policy = (
-            _PROMPT_DIRECTORY / "conversation/dialogue_policy_v2.md"
+            _PROMPT_DIRECTORY / f"conversation/dialogue_policy_{prompt_variant[-2:]}.md"
         ).read_text(encoding="utf-8").strip()
         source = (
-            _PROMPT_DIRECTORY / "conversation/dialogue_turn_v2.md"
+            _PROMPT_DIRECTORY / f"conversation/dialogue_turn_{prompt_variant[-2:]}.md"
         ).read_text(encoding="utf-8")
         # Only repository-owned source is compiled. Runtime content is data,
         # so braces and template syntax in topic/history stay literal.

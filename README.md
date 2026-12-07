@@ -310,6 +310,21 @@ to come from the selected Persona.
 **`dialogue_v2` is an experimental prompting strategy, not a scientifically
 validated improvement in character fidelity.** No live comparison is claimed.
 
+`dialogue_v3` is an experimental response to preliminary observations of
+convergent strategies, repetition, and potentially superficial characterization.
+Unlike V2's general dialogue guidance, it asks the Persona to form a situated
+judgment first and selectively attend to details, uncertainties, questions,
+explanations, consequences, and actions. It emphasizes personality through
+reasoning, decisions, and social reactions, including supported limitations.
+It preserves grounding, independent agreement or disagreement, and the complete
+chronological context. The hypothesis is that these mechanisms may improve
+behavioral differentiation and progression; technical tests cannot establish
+recognizability or improvement, and comparative evaluation remains necessary.
+
+Select `dialogue_v3` in the web prompt-variant selector or pass
+`prompt_variant="dialogue_v3"` to the conversation service. The mock CLI accepts `--prompt-variant dialogue_v3` and retains
+its existing baseline default.
+
 Programmatic selection uses the existing service:
 
 ```python
@@ -324,7 +339,7 @@ result = run_conversation(
 )
 ```
 
-Both providers accept both variants. The choice is fixed for all turns and each
+Both providers accept all three variants. The choice is fixed for all turns and each
 turn still makes exactly one provider call. The CLI retains the default baseline.
 `run.json` records `prompt_variant` and `prompt_template_sha256`, a fingerprint of
 ordered template source files rather than rendered turn content. Legacy runs

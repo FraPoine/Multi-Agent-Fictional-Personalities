@@ -152,3 +152,17 @@ def test_unexpected_writer_exception_propagates(
     monkeypatch.setattr(conversation_cli, "save_conversation_run", fail_save)
     with pytest.raises(AssertionError, match="programming error"):
         main(arguments(tmp_path))
+
+
+def test_cli_accepts_v3_and_records_metadata(tmp_path, capsys):
+    import json
+    from multi_agent_personalities.prompt_variants import prompt_template_sha256
+
+    assert main([
+        "--characters", "sherlock", "poirot", "--topic", "A mystery",
+        "--turn-count", "2", "--prompt-variant", "dialogue_v3",
+        "--output-root", str(tmp_path), "--run-id", "v3_cli",
+    ]) == 0
+    payload = json.loads(next(tmp_path.rglob("run.json")).read_text())
+    assert payload["prompt_variant"] == "dialogue_v3"
+    assert payload["prompt_template_sha256"] == prompt_template_sha256("dialogue_v3")

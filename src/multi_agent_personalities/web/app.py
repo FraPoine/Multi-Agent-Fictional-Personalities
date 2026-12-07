@@ -476,7 +476,7 @@ def create_app(
             supported_characters=supported_characters,
         )
         if prompt_variant not in PROMPT_SOURCES:
-            field_errors["prompt_variant"] = "Select baseline_v1 or dialogue_v2."
+            field_errors["prompt_variant"] = "Select baseline_v1, dialogue_v2, or dialogue_v3."
         if field_errors:
             return _render_page(
                 request,
