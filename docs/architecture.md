@@ -1228,6 +1228,13 @@ contracts; later controlled live comparisons are needed to assess behavior.
 
 ## Logging policy
 
+Conversation output translation is an application-level operation performed
+after canonical English persistence. It makes one separate request and publishes
+derived artifacts under `translations/it/`, retaining source/prompt fingerprints
+and separate generation metadata. English generation, history, prompt variants
+and evaluation inputs remain unchanged. See [conversation output languages](conversation_languages.md)
+for the API, cache validation, failure boundary and live commands.
+
 Conversation model selection can be explicit fixed or Copilot Fusion. Fixed
 requests preserve uniform-model validation; Fusion permits mixed or unknown
 response attribution under one uniform provider/policy/tier. Requested policy,

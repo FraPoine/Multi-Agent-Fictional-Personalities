@@ -5,8 +5,9 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from multi_agent_personalities.application import run_conversation, run_mock_conversation
+from multi_agent_personalities.application import run_conversation, run_mock_conversation, translate_conversation
 from multi_agent_personalities.artifacts import save_conversation_run
+from multi_agent_personalities.models import validate_run_id
 
 
 class _ArgumentParser(argparse.ArgumentParser):
@@ -25,8 +26,8 @@ def _parser() -> argparse.ArgumentParser:
     parser = _ArgumentParser(
         description="Run a mock or Copilot conversation with explicit model selection."
     )
-    parser.add_argument("--characters", nargs="+", required=True)
-    parser.add_argument("--topic", required=True)
+    parser.add_argument("--characters", nargs="+")
+    parser.add_argument("--topic", help="English scenario/topic input; input translation is not supported")
     parser.add_argument("--turn-count", type=_positive_integer, default=6)
     parser.add_argument("--provider", default="mock")
     parser.add_argument("--copilot-model")
@@ -36,6 +37,8 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output-root", type=Path, default=Path("outputs"))
     parser.add_argument("--run-id")
+    parser.add_argument("--output-language", choices=("en", "it"), default="en")
+    parser.add_argument("--translate-run", help="Translate an existing English run; requires --output-language it")
     return parser
 
 
@@ -43,6 +46,29 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run one conversation, returning a process-style exit code."""
     try:
         args = _parser().parse_args(argv)
+        if args.translate_run is not None:
+            run_id = validate_run_id(args.translate_run)
+            if args.output_language != "it":
+                raise ValueError("--translate-run requires --output-language it")
+            if (args.characters is not None or args.topic is not None or args.run_id is not None
+                    or args.provider != "mock" or args.copilot_model is not None
+                    or args.copilot_selection_mode is not None or args.copilot_fusion_tier is not None
+                    or args.turn_count != 6 or args.prompt_variant != "baseline_v1" or args.seed != 42):
+                raise ValueError("--translate-run uses the persisted provider policy; omit generation options")
+            try:
+                translation = translate_conversation(output_root=args.output_root, run_id=run_id)
+            except (ValueError, OSError) as error:
+                print(f"Translation failed: {error}", file=sys.stderr)
+                print(f"Run ID: {run_id}")
+                print(f"English transcript: {args.output_root / 'conversations' / 'runs' / run_id / 'transcript.md'}")
+                return 1
+            print(f"Run ID: {run_id}")
+            print(f"English transcript: {args.output_root / 'conversations' / 'runs' / run_id / 'transcript.md'}")
+            print(f"Italian transcript: {translation.transcript_path}")
+            print("Reused existing translation." if translation.reused else "Translation completed.")
+            return 0
+        if args.characters is None or args.topic is None:
+            raise ValueError("required: --characters and --topic (or --translate-run)")
         options = {}
         service = run_mock_conversation
         if (args.provider != "mock" or args.copilot_model is not None
@@ -63,6 +89,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             output_root=args.output_root,
             run_id=args.run_id,
             _save_run=save_conversation_run,
+            output_language=args.output_language,
             **options,
         )
     except ValueError as error:
@@ -80,4 +107,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"Turns: {len(result.run.messages)}")
     print(f"Artifacts: {result.artifact_directory}")
     print(f"Transcript: {result.transcript_path}")
+    if result.translation_error is not None:
+        print(result.translation_error, file=sys.stderr)
+        return 1
+    if result.translation is not None:
+        print(f"Italian transcript: {result.translation.transcript_path}")
     return 0

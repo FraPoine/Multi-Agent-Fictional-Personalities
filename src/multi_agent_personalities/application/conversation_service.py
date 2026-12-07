@@ -5,6 +5,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 import hashlib
+import logging
+from typing import Literal
 
 from pydantic import ValidationError
 
@@ -20,6 +22,8 @@ from multi_agent_personalities.models import (
 )
 from multi_agent_personalities.models.conversation import PersonaSource
 from multi_agent_personalities.models.model_selection import resolve_model_selection
+from multi_agent_personalities.models.translation import validate_output_language
+from multi_agent_personalities.application.translation_service import TranslationError, TranslationResult, translate_conversation
 from multi_agent_personalities.pipeline import character_registry
 from multi_agent_personalities.simulation import (
     ConversationParticipant,
@@ -36,6 +40,7 @@ _CopilotProviderFactory = Callable[..., LLMProvider]
 _SUPPORTED_PROVIDERS = ("mock", "copilot")
 _MIN_LIVE_TURNS = 2
 _MAX_LIVE_TURNS = 12
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -44,6 +49,9 @@ class ConversationResult:
 
     run: ConversationRun
     artifact_directory: Path
+    output_language: Literal["en", "it"] = "en"
+    translation: TranslationResult | None = None
+    translation_error: str | None = None
 
     @property
     def run_id(self) -> str:
@@ -62,6 +70,30 @@ class ConversationResult:
     def transcript_path(self) -> Path:
         """Return the human-readable transcript path."""
         return self.artifact_directory / "transcript.md"
+
+    @property
+    def presentation_transcript_path(self) -> Path:
+        if self.output_language == "it" and self.translation is not None:
+            return self.translation.transcript_path
+        return self.transcript_path
+
+
+def _present_conversation(
+    *, run: ConversationRun, directory: Path, output_root: Path,
+    output_language: Literal["en", "it"], provider: LLMProvider | None,
+) -> ConversationResult:
+    if output_language == "en":
+        return ConversationResult(run=run, artifact_directory=directory)
+    try:
+        translation = translate_conversation(output_root=output_root, run_id=run.run_id, provider=provider)
+    except Exception as error:
+        logger.warning("Italian translation failed for %s (%s); English artifacts retained", run.run_id, type(error).__name__)
+        reason = f" {error}" if isinstance(error, TranslationError) else ""
+        return ConversationResult(
+            run=run, artifact_directory=directory, output_language="it",
+            translation_error="Italian translation failed. The completed English conversation and its artifacts are preserved." + reason,
+        )
+    return ConversationResult(run=run, artifact_directory=directory, output_language="it", translation=translation)
 
 
 def _load_mock_participants(
@@ -195,6 +227,7 @@ def run_conversation(
     copilot_model: str | None = None,
     copilot_selection_mode: str | None = None,
     copilot_fusion_tier: str | None = None,
+    output_language: Literal["en", "it"] = "en",
     speaker_selector: SpeakerSelector | None = None,
     seed: int = 42,
     output_root: Path = Path("outputs"),
@@ -203,9 +236,11 @@ def run_conversation(
     timestamp: datetime | None = None,
     _save_run: _SaveConversationRun = save_conversation_run,
     _copilot_provider_factory: _CopilotProviderFactory = _create_copilot_provider,
+    _translation_provider: LLMProvider | None = None,
 ) -> ConversationResult:
     """Run and atomically persist a mock or live Copilot conversation."""
     validate_prompt_variant(prompt_variant)
+    validate_output_language(output_language)
     if provider not in _SUPPORTED_PROVIDERS:
         supported = ", ".join(_SUPPORTED_PROVIDERS)
         raise ValueError(
@@ -281,7 +316,11 @@ def run_conversation(
     if provider == "copilot":
         run = ConversationRun.model_validate({**run.model_dump(), "persona_sources": provenance})
     artifact_directory = _save_run(output_root=Path(output_root), run=run)
-    return ConversationResult(run=run, artifact_directory=artifact_directory)
+    return _present_conversation(
+        run=run, directory=artifact_directory, output_root=Path(output_root), output_language=output_language,
+        provider=(_translation_provider if _translation_provider is not None
+                  else participants[0].provider if provider == "copilot" else None),
+    )
 
 
 def run_mock_conversation(
@@ -290,6 +329,7 @@ def run_mock_conversation(
     topic: str,
     turn_count: int,
     prompt_variant: str = "baseline_v1",
+    output_language: Literal["en", "it"] = "en",
     speaker_selector: SpeakerSelector | None = None,
     seed: int = 42,
     output_root: Path = Path("outputs"),
@@ -297,9 +337,11 @@ def run_mock_conversation(
     run_id: str | None = None,
     timestamp: datetime | None = None,
     _save_run: _SaveConversationRun = save_conversation_run,
+    _translation_provider: LLMProvider | None = None,
 ) -> ConversationResult:
     """Run and persist one deterministic local mock conversation."""
     validate_prompt_variant(prompt_variant)
+    validate_output_language(output_language)
     if not isinstance(topic, str) or not topic.strip():
         raise ValueError("topic must not be empty")
     if isinstance(turn_count, bool) or not isinstance(turn_count, int):
@@ -332,7 +374,7 @@ def run_mock_conversation(
         timestamp=timestamp,
     )
     artifact_directory = _save_run(output_root=Path(output_root), run=run)
-    return ConversationResult(
-        run=run,
-        artifact_directory=artifact_directory,
+    return _present_conversation(
+        run=run, directory=artifact_directory, output_root=Path(output_root),
+        output_language=output_language, provider=_translation_provider,
     )

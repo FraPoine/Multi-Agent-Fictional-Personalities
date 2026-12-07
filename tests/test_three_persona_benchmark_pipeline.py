@@ -119,6 +119,35 @@ def test_fixed_benchmark_rejects_even_uniform_model_fusion_run(sources):
     assert not (root / 'evaluation' / 'benchmarks' / 'three_personas_v1').exists()
 
 
+def test_translations_do_not_replace_canonical_english_in_benchmark(sources):
+    from multi_agent_personalities.application import translate_conversation
+    from multi_agent_personalities.models import GenerationMetadata, GenerationResult, ModelSelection
+    from tests.test_conversation_translation import source_data, canonical_bytes
+
+    root, _, runs = sources
+
+    class Translator:
+        def generate(self, prompt, *, task_name):
+            data = source_data(prompt)
+            return GenerationResult(text=json.dumps({
+                "topic": "Titolo derivato",
+                "messages": [{"message_id": message["message_id"], "text": "TRADUZIONE DERIVATA"}
+                             for message in data["messages"]],
+            }), metadata=GenerationMetadata(
+                provider="copilot", model_selection=ModelSelection(mode="fixed", requested_model=runs[0].configured_model),
+            ))
+
+    for run in runs:
+        directory = root / "conversations/runs" / run.run_id
+        before = canonical_bytes(directory)
+        translate_conversation(output_root=root, run_id=run.run_id, provider=Translator())
+        assert canonical_bytes(directory) == before
+    target = prepare(sources)
+    public = read_jsonl(target / "trials_public.jsonl")
+    assert len(public) == 18
+    assert all("TRADUZIONE DERIVATA" not in trial["display_text"] for trial in public)
+
+
 def test_mask_and_fallback(sources):
     root, _, runs = sources
     run = runs[0]

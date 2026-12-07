@@ -389,6 +389,14 @@ the new options keep their prior selection behavior. See
 
 ## Generated artifacts
 
+Conversation output can be selected with `--output-language en` (default) or
+`--output-language it`, or `output_language="it"` in the conversation service.
+English remains canonical. Italian uses one separate translation request after
+the English artifacts are saved; translated text never enters agent history.
+Keep scenario/topic input in English. The web form provides the same selector
+and read-only links for switching between available languages. See
+[translation API, artifacts, failure handling and live commands](docs/conversation_languages.md).
+
 Web and conversation CLI runs are saved under:
 
 ```text
@@ -397,6 +405,11 @@ outputs/conversations/runs/<run-id>/
 ├── messages.jsonl
 └── transcript.md
 ```
+
+Optional Italian output is stored separately under
+`translations/it/translation.json` and `translations/it/transcript.md`. Canonical
+files are unchanged. Translate an existing run without regeneration using
+`--translate-run <run-id> --output-language it`; valid translations are reused.
 
 - `run.json` is the canonical complete validated run snapshot, including
   nested generation metadata on new messages.

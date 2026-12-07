@@ -1,5 +1,9 @@
 """Framework-independent application services."""
 
+from multi_agent_personalities.application.translation_service import (
+    TranslationError, TranslationResult, translate_conversation,
+)
+
 from multi_agent_personalities.application.conversation_service import (
     ConversationResult,
     run_conversation,
@@ -118,6 +122,7 @@ from multi_agent_personalities.application.resource_consultation_service import 
 )
 
 __all__ = [
+    "TranslationError", "TranslationResult", "translate_conversation",
     "ConversationResult", "DeterministicInvestigationIdFactory",
     "GeneratedAnalysisPayload", "GeneratedDecisionPayload",
     "GeneratedFinalTheoryPayload", "GeneratedHypothesisPayload",

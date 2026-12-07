@@ -26,6 +26,9 @@ from multi_agent_personalities.application import (
     run_conversation,
 )
 from multi_agent_personalities.models import Message
+from multi_agent_personalities.models.translation import validate_output_language
+from multi_agent_personalities.artifacts.conversation_reader import load_saved_conversation
+from multi_agent_personalities.application.translation_service import load_existing_translation
 from multi_agent_personalities.pipeline import CharacterConfig, character_registry
 from multi_agent_personalities.web.investigation_routes import (
     create_investigation_router,
@@ -116,6 +119,7 @@ def _character_presentations(
 def _message_presentations(
     messages: Sequence[Message],
     characters: Sequence[CharacterPresentation],
+    translated_texts: Mapping[str, str] | None = None,
 ) -> tuple[MessagePresentation, ...]:
     presentation_by_id = {
         character.character_id: character for character in characters
@@ -127,7 +131,9 @@ def _message_presentations(
             MessagePresentation(
                 message=message,
                 # Only the restricted parser's escaped output is trusted HTML.
-                body_html=Markup(_MESSAGE_MARKDOWN.render(message.text)),
+                body_html=Markup(_MESSAGE_MARKDOWN.render(
+                    translated_texts[message.message_id] if translated_texts is not None else message.text
+                )),
                 initials=(
                     character.initials
                     if character is not None
@@ -236,6 +242,7 @@ def _page_context(
     copilot_selection_mode: str = "",
     copilot_fusion_tier: str = "",
     prompt_variant: str = "baseline_v1",
+    output_language: str = "en",
     conversation_result: ConversationResult | None = None,
     field_errors: Mapping[str, str] | None = None,
     error_message: str | None = None,
@@ -251,6 +258,9 @@ def _page_context(
     run_id: str | None = None
     artifact_directory_path: str | None = None
     artifact_files: tuple[dict[str, str], ...] = ()
+    displayed_language = "en"
+    displayed_topic = topic
+    translated_texts = None
     if conversation_result is not None:
         run_id = conversation_result.run_id
         artifact_directory_path = _repository_relative_path(
@@ -265,6 +275,18 @@ def _page_context(
             }
             for artifact_path in conversation_result.artifact_paths
         )
+        displayed_topic = conversation_result.run.topic
+        if conversation_result.translation is not None:
+            translated = conversation_result.translation
+            artifact_files += tuple({
+                "filename": f"translations/it/{filename}",
+                "description": "Derived Italian translation, separate from canonical English artifacts.",
+                "path": _repository_relative_path(translated.artifact_directory / filename, display_root),
+            } for filename in ("translation.json", "transcript.md"))
+            if conversation_result.output_language == "it":
+                displayed_language = "it"
+                displayed_topic = translated.translation.topic
+                translated_texts = {message.message_id: message.text for message in translated.translation.messages}
 
     return {
         "page_title": "Multi-Agent Fictional Personalities",
@@ -278,6 +300,9 @@ def _page_context(
         "copilot_selection_mode_value": copilot_selection_mode,
         "copilot_fusion_tier_value": copilot_fusion_tier,
         "prompt_variant_value": prompt_variant,
+        "output_language_value": output_language,
+        "displayed_language": displayed_language,
+        "displayed_topic": displayed_topic,
         "prompt_variants": tuple(PROMPT_SOURCES),
         "available_characters": available_characters,
         "topic_value": topic,
@@ -287,6 +312,7 @@ def _page_context(
             _message_presentations(
                 conversation_result.run.messages,
                 available_characters,
+                translated_texts,
             )
             if conversation_result is not None
             else ()
@@ -447,6 +473,41 @@ def create_app(
             display_root=display_root,
         )
 
+    @application.get("/conversations/{run_id}", response_class=HTMLResponse, name="view_conversation")
+    async def view_conversation(request: Request, run_id: str, output_language: str = "en") -> HTMLResponse:
+        """View persisted languages without generation, translation or writes."""
+        try:
+            validate_output_language(output_language)
+            source = load_saved_conversation(output_root=resolved_output_root, run_id=run_id)
+        except FileNotFoundError:
+            return HTMLResponse("Saved English conversation not found.", status_code=404)
+        except (ValueError, OSError):
+            return HTMLResponse("Invalid language, run identifier, or canonical artifacts.", status_code=400)
+        translation = None
+        failure = None
+        try:
+            translation = load_existing_translation(source)
+        except (ValueError, OSError):
+            failure = "Italian translation is invalid or stale. The original English conversation is shown."
+        if output_language == "it" and translation is None and failure is None:
+            failure = "Italian translation is not available. The original English conversation is shown."
+        result = ConversationResult(
+            run=source.run, artifact_directory=source.directory, output_language=output_language,
+            translation=translation, translation_error=failure,
+        )
+        selection = source.run.model_selection
+        return _render_page(
+            request, registry=registry, display_root=display_root,
+            status_code=409 if output_language == "it" and failure else 200,
+            selected_characters=[slug for slug, config in registry.items() if config.character_id in source.run.character_ids],
+            topic=source.run.topic, turn_count=source.run.turn_count, provider=source.run.provider,
+            copilot_model=selection.requested_model if selection is not None and selection.mode == "fixed" else "",
+            copilot_selection_mode=selection.mode if selection else "",
+            copilot_fusion_tier=selection.fusion_tier or "" if selection else "",
+            prompt_variant=source.run.prompt_variant or "baseline_v1", output_language=output_language,
+            conversation_result=result,
+        )
+
     @application.post(
         "/conversations",
         response_class=HTMLResponse,
@@ -462,6 +523,7 @@ def create_app(
         copilot_selection_mode: Annotated[str | None, Form()] = None,
         copilot_fusion_tier: Annotated[str | None, Form()] = None,
         prompt_variant: Annotated[str, Form()] = "baseline_v1",
+        output_language: Annotated[str, Form()] = "en",
     ) -> HTMLResponse:
         """Run and persist a provider-backed conversation off the event loop."""
         (
@@ -484,6 +546,10 @@ def create_app(
         )
         if prompt_variant not in PROMPT_SOURCES:
             field_errors["prompt_variant"] = "Select baseline_v1, dialogue_v2, or dialogue_v3."
+        try:
+            validate_output_language(output_language)
+        except ValueError:
+            field_errors["output_language"] = "Select English or Italian. Scenario/topic input must remain English."
         selection_mode = (copilot_selection_mode or "").strip() or None
         fusion_tier = (copilot_fusion_tier or "").strip() or None
         try:
@@ -509,6 +575,7 @@ def create_app(
                 copilot_selection_mode=selection_mode or "",
                 copilot_fusion_tier=fusion_tier or "",
                 prompt_variant=prompt_variant,
+                output_language=output_language,
                 field_errors=field_errors,
                 error_message=(
                     "Please correct the highlighted fields and submit again."
@@ -530,6 +597,7 @@ def create_app(
                     **({"copilot_selection_mode": selection_mode, "copilot_fusion_tier": fusion_tier}
                        if selection_mode is not None or fusion_tier is not None else {}),
                     prompt_variant=prompt_variant,
+                    output_language=output_language,
                     seed=42,
                     output_root=resolved_output_root,
                     project_root=resolved_project_root,
@@ -550,6 +618,7 @@ def create_app(
                 copilot_selection_mode=selection_mode or "",
                 copilot_fusion_tier=fusion_tier or "",
                 prompt_variant=prompt_variant,
+                output_language=output_language,
                 error_message=(
                     "A run with the generated identifier already exists. "
                     "Submit the conversation again."
@@ -570,6 +639,7 @@ def create_app(
                 copilot_selection_mode=selection_mode or "",
                 copilot_fusion_tier=fusion_tier or "",
                 prompt_variant=prompt_variant,
+                output_language=output_language,
                 error_message=(
                     "Copilot did not finish in time. Check your connection and "
                     "GitHub Copilot access, then try again."
@@ -592,6 +662,7 @@ def create_app(
                 copilot_selection_mode=selection_mode or "",
                 copilot_fusion_tier=fusion_tier or "",
                 prompt_variant=prompt_variant,
+                output_language=output_language,
                 error_message=(
                     "The conversation could not be saved. Check that the "
                     "outputs directory is writable and try again."
@@ -618,6 +689,7 @@ def create_app(
                 copilot_selection_mode=selection_mode or "",
                 copilot_fusion_tier=fusion_tier or "",
                 prompt_variant=prompt_variant,
+                output_language=output_language,
                 error_message=(
                     "The local mock conversation could not be generated. "
                     "Check the project fixtures and try again."
@@ -646,6 +718,7 @@ def create_app(
                 copilot_selection_mode=selection_mode or "",
                 copilot_fusion_tier=fusion_tier or "",
                 prompt_variant=prompt_variant,
+                output_language=output_language,
                 error_message=(
                     "Copilot could not start or complete the conversation. "
                     "Confirm that GitHub CLI authentication and Copilot access "
@@ -665,7 +738,9 @@ def create_app(
             copilot_selection_mode=selection_mode or "",
             copilot_fusion_tier=fusion_tier or "",
             prompt_variant=prompt_variant,
+            output_language=output_language,
             conversation_result=result,
+            status_code=502 if result.translation_error else 200,
         )
 
     @application.get("/health")

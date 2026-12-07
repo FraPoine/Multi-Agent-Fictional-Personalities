@@ -792,6 +792,7 @@ def test_copilot_selection_reaches_service_with_normalized_arguments(
         "turn_count": 2,
         "provider": "copilot",
         "copilot_model": expected_model,
+        "output_language": "en",
         "prompt_variant": "baseline_v1",
         "seed": 42,
         "output_root": output_root,
@@ -1471,3 +1472,115 @@ def test_prompt_selection_survives_unrelated_form_error(web_client) -> None:
     })
     assert_html_response(response, 400)
     assert 'value="dialogue_v2" selected' in response.text
+
+
+def test_language_selector_defaults_to_english_and_documents_input_limit(web_client):
+    client, _ = web_client
+    response = client.get("/")
+    assert 'value="en" selected' in response.text
+    assert 'name="output_language"' in response.text
+    assert "Enter the scenario/topic in English" in response.text
+
+
+def test_invalid_language_fails_before_service(web_client, monkeypatch):
+    client, output_root = web_client
+    monkeypatch.setattr(web_module, "run_conversation", lambda **kwargs: pytest.fail("service called"))
+    response = client.post("/conversations", data={**VALID_FORM_DATA, "output_language": "fr"})
+    assert_html_response(response, 400)
+    assert "Select English or Italian" in response.text
+    assert not (output_root / "conversations").exists()
+
+
+def test_italian_view_and_read_only_switches_preserve_canonical_run(web_client, monkeypatch):
+    from multi_agent_personalities.application import translation_service
+    from tests.test_conversation_translation import canonical_bytes
+
+    client, output_root = web_client
+    response = client.post("/conversations", data={**VALID_FORM_DATA, "output_language": "it"})
+    assert_html_response(response, 200)
+    assert "Viewing: Italian translation" in response.text
+    assert "Un documento prezioso" in response.text
+    assert "Cominciate dai fatti" in response.text
+    directory = next((output_root / "conversations/runs").iterdir())
+    original = canonical_bytes(directory)
+    all_files = {path: path.read_bytes() for path in directory.rglob("*") if path.is_file()}
+    monkeypatch.setattr(web_module, "run_conversation", lambda **kwargs: pytest.fail("conversation regenerated"))
+    monkeypatch.setattr(translation_service, "translate_conversation", lambda **kwargs: pytest.fail("translator invoked"))
+    for language in ("en", "it", "en", "it"):
+        switched = client.get(f"/conversations/{directory.name}?output_language={language}")
+        assert_html_response(switched, 200)
+        if language == "it":
+            assert "Cominciate dai fatti" in switched.text
+            assert "Original response model" in switched.text
+            assert "reported translation model" in switched.text
+        else:
+            assert "Begin with the facts" in switched.text
+        assert "Original English</a>" in switched.text and "Italian translation</a>" in switched.text
+    assert canonical_bytes(directory) == original
+    assert {path: path.read_bytes() for path in all_files} == all_files
+
+
+def test_translation_failure_shows_original_run_and_safe_error(web_client, monkeypatch):
+    from multi_agent_personalities.application import translation_service
+    from multi_agent_personalities.models import GenerationResult
+
+    client, output_root = web_client
+    monkeypatch.setattr(translation_service, "_mock_generation", lambda *args: GenerationResult(
+        text="invalid model output with secret", metadata=GenerationMetadata(provider="mock"),
+    ))
+    response = client.post("/conversations", data={**VALID_FORM_DATA, "output_language": "it"})
+    assert_html_response(response, 502)
+    assert "Italian translation failed" in response.text
+    assert "preserved" in response.text
+    assert "Begin with the facts" in response.text
+    assert "invalid model output with secret" not in response.text
+    directory = next((output_root / "conversations/runs").iterdir())
+    assert directory.name in response.text
+    assert json.loads((directory / "run.json").read_text())["status"] == "completed"
+    assert_html_response(client.get(f"/conversations/{directory.name}"), 200)
+
+
+def test_stale_italian_view_falls_back_to_english_without_generation(web_client):
+    client, output_root = web_client
+    assert_html_response(client.post("/conversations", data={**VALID_FORM_DATA, "output_language": "it"}), 200)
+    directory = next((output_root / "conversations/runs").iterdir())
+    path = directory / "transcript.md"
+    path.write_text(path.read_text() + "Changed source bytes")
+    response = client.get(f"/conversations/{directory.name}?output_language=it")
+    assert_html_response(response, 409)
+    assert "invalid or stale" in response.text
+    assert "Begin with the facts" in response.text
+
+
+def test_missing_italian_view_never_translates_implicitly(web_client):
+    client, output_root = web_client
+    assert_html_response(client.post("/conversations", data=VALID_FORM_DATA), 200)
+    directory = next((output_root / "conversations/runs").iterdir())
+    response = client.get(f"/conversations/{directory.name}?output_language=it")
+    assert_html_response(response, 409)
+    assert "Italian translation is not available" in response.text
+    assert not (directory / "translations").exists()
+
+
+def test_translated_text_uses_same_escaped_markdown_renderer(web_client, monkeypatch):
+    from multi_agent_personalities.application import translation_service
+    from tests.test_conversation_translation import source_data
+    from multi_agent_personalities.models import GenerationResult
+
+    client, _ = web_client
+
+    def generate(prompt, run):
+        data = source_data(prompt)
+        return GenerationResult(text=json.dumps({
+            "topic": "<script>alert(1)</script>",
+            "messages": [{"message_id": message["message_id"], "text": '<img src=x onerror="alert(1)"> **testo**'}
+                         for message in data["messages"]],
+        }), metadata=GenerationMetadata(provider="mock"))
+
+    monkeypatch.setattr(translation_service, "_mock_generation", generate)
+    response = client.post("/conversations", data={**VALID_FORM_DATA, "output_language": "it"})
+    assert_html_response(response, 200)
+    assert "<script>alert(1)</script>" not in response.text
+    assert "<img src=x" not in response.text
+    assert "&lt;img" in response.text
+    assert "<strong>testo</strong>" in response.text

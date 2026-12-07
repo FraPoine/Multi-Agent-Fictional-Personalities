@@ -208,3 +208,47 @@ def test_cli_accepts_v3_and_records_metadata(tmp_path, capsys):
     payload = json.loads(next(tmp_path.rglob("run.json")).read_text())
     assert payload["prompt_variant"] == "dialogue_v3"
     assert payload["prompt_template_sha256"] == prompt_template_sha256("dialogue_v3")
+
+
+def test_cli_italian_generation_and_existing_run_reuse(tmp_path, capsys):
+    assert main(arguments(tmp_path, "--output-language", "it")) == 0
+    captured = capsys.readouterr()
+    assert "Italian transcript:" in captured.out
+    directory = tmp_path / "conversations/runs/run_001"
+    assert (directory / "translations/it/translation.json").is_file()
+    assert main(["--translate-run", "run_001", "--output-language", "it", "--output-root", str(tmp_path)]) == 0
+    assert "Reused existing translation" in capsys.readouterr().out
+
+
+def test_cli_translates_existing_english_without_regeneration(tmp_path, capsys):
+    assert main(arguments(tmp_path)) == 0
+    capsys.readouterr()
+    directory = tmp_path / "conversations/runs/run_001"
+    before = (directory / "run.json").read_bytes()
+    assert main(["--translate-run", "run_001", "--output-language", "it", "--output-root", str(tmp_path)]) == 0
+    assert "Translation completed" in capsys.readouterr().out
+    assert (directory / "run.json").read_bytes() == before
+
+
+def test_cli_reports_translation_failure_with_original_run(tmp_path, monkeypatch, capsys):
+    from multi_agent_personalities.application import translation_service
+    from multi_agent_personalities.models import GenerationMetadata, GenerationResult
+
+    monkeypatch.setattr(translation_service, "_mock_generation", lambda *args: GenerationResult(
+        text="malformed", metadata=GenerationMetadata(provider="mock"),
+    ))
+    assert main(arguments(tmp_path, "--output-language", "it")) == 1
+    captured = capsys.readouterr()
+    assert "Run ID: run_001" in captured.out
+    assert "Transcript:" in captured.out
+    assert "Italian translation failed" in captured.err
+    assert (tmp_path / "conversations/runs/run_001/run.json").is_file()
+
+
+@pytest.mark.parametrize("extra", [
+    ["--output-language", "fr"],
+    ["--translate-run", "run_001"],
+    ["--translate-run", "../outside", "--output-language", "it"],
+])
+def test_cli_invalid_language_or_existing_run_options(tmp_path, extra):
+    assert main(["--output-root", str(tmp_path), *extra]) != 0

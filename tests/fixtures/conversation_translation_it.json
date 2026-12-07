@@ -1,0 +1,13 @@
+{
+  "topics": {
+    "A valuable document disappeared from a locked room.": "Un documento prezioso è scomparso da una stanza chiusa a chiave.",
+    "A mysterious theft": "Un furto misterioso",
+    "How should investigators weigh conflicting testimony?": "Come dovrebbero gli investigatori valutare testimonianze contrastanti?"
+  },
+  "messages": {
+    "Begin with the facts that seem too ordinary to deserve attention. A scuff, an absence, or an inconsistency in timing often says more than an elaborate clue. Observe first; theorize only when the evidence permits it.\n": "Cominciate dai fatti che sembrano troppo ordinari per meritare attenzione. Un segno, un’assenza o un’incongruenza negli orari spesso dicono più di un indizio elaborato. Prima osservate; formulate teorie solo quando le prove lo consentono.",
+    "Let us proceed with method and order, mon ami. First, we must separate what we know from what we merely suppose. Every detail may matter, but only the little grey cells will reveal how those details fit together.": "Procediamo con metodo e ordine, mon ami. Per prima cosa dobbiamo separare ciò che sappiamo da ciò che supponiamo soltanto. Ogni dettaglio può essere importante, ma solo le piccole cellule grigie riveleranno come quei dettagli si collegano tra loro.",
+    "Let us begin with the facts we have been given. Which observation would help us distinguish the possible explanations? We should allow each other time to examine it before reaching a conclusion.\n": "Cominciamo dai fatti che ci sono stati forniti. Quale osservazione ci aiuterebbe a distinguere le possibili spiegazioni? Dovremmo concederci a vicenda il tempo di esaminarla prima di giungere a una conclusione.",
+    "The person with the key is where I'd start. That's a working theory, so let's check who actually used it and when. If the timing doesn't fit, we'll have to look again.\n": "Io comincerei dalla persona che ha la chiave. È un’ipotesi di lavoro, quindi verifichiamo chi l’ha usata davvero e quando. Se gli orari non tornano, dovremo riesaminare la questione."
+  }
+}

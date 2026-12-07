@@ -54,8 +54,10 @@ from multi_agent_personalities.models.evaluation import (
     TrialAnswer,
 )
 from multi_agent_personalities.models.persona import Persona
+from multi_agent_personalities.models.translation import ConversationTranslation, TranslatedMessage, OutputLanguage
 
 __all__ = [
+    "ConversationTranslation", "TranslatedMessage", "OutputLanguage",
     "AgentAnalysis", "CaseCatalog", "CaseDefinition", "CaseLeadDefinition",
     "CaseResourceDefinition", "CaseResourceType",
     "ConversationRun", "EvidenceReference",
