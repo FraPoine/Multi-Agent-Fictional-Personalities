@@ -1,0 +1,69 @@
+{
+  "benchmark_id": "three_personas_v1",
+  "status": "development_pilot",
+  "model": "gpt-6-luna",
+  "provider": "copilot",
+  "prompt_variant": "dialogue_v2",
+  "prompt_template_sha256": "02f175181b1d27d2e3a7b562228a1598697334963fcccecac7b2f52c41185589",
+  "config_sha256": "d414af8d7711131eec49ed0fb5ac4f6625a03ca23af719f7c19253be6db4b40e",
+  "seed": 42,
+  "sources": {
+    "scenario_01": {
+      "run_id": "f5de3456819741518e86de39244cd879",
+      "sha256": {
+        "run.json": "72cfdca42859ab7698dd61a03d9c1c1018f0fc30e1b1dc73f77f6eb432cd0909",
+        "messages.jsonl": "170205ae082cb505650b91e31770ac4de6529263ebbfc05f86f197ccdbecd2a6"
+      }
+    },
+    "scenario_02": {
+      "run_id": "c0e75a7036124806ba29b96153ced925",
+      "sha256": {
+        "run.json": "24bd56ac0d08f0fa25539d57a245a2357fb0f65a866140af3933dc6a1b94e950",
+        "messages.jsonl": "9ea8be3e8aec0d610071feb46aa909b514772d369f5e63881e070ca9b34527b2"
+      }
+    },
+    "scenario_03": {
+      "run_id": "54b8debe2f2c4c228d777d30ffcdb417",
+      "sha256": {
+        "run.json": "1c20f5da43351a22cccf592d534727c147f24882f65ed47ec220f95a486020b9",
+        "messages.jsonl": "f883fc51741376838fc9913f623e412fdf4b149e767080ff68c600015912f882"
+      }
+    },
+    "scenario_04": {
+      "run_id": "a749da8b7ce04493b09b152d6c664bd5",
+      "sha256": {
+        "run.json": "9d3b72f651eded70ca6449a66c5f05c29a0b76981587237b036133eb43314abf",
+        "messages.jsonl": "f73368ec5746d1e7c043936bd484109d1770af1ee5693c0b1d71f08655badb6e"
+      }
+    },
+    "scenario_05": {
+      "run_id": "de247be9853b48df81d2e95328cace70",
+      "sha256": {
+        "run.json": "1f3cd6ba98c8caa2b6e21ebe23866cabc0fea9a032c260719b6e977d46fbaadd",
+        "messages.jsonl": "96317c6ade98557621379ea6c10bd67e8fa77e0a38a80365f218cc131af45c38"
+      }
+    },
+    "scenario_06": {
+      "run_id": "3ed6b214dd184b6c8deb34a8e020c177",
+      "sha256": {
+        "run.json": "756530f03e78dc05c11c85f79c4c44d32bad2608e5c2a668cbdbf2939f9ca493",
+        "messages.jsonl": "688d116d365e96483b0bb184bbf7d3284d51602d85e21b6f06f9d9620ac4f908"
+      }
+    }
+  },
+  "trial_count": 18,
+  "personas": {
+    "sherlock": {
+      "path": "outputs/sherlock/sherlock_persona_generated.json",
+      "sha256": "a3e869cd13e2b17382b86a0cdf84ccd48a9499489c216c3531905a9b17a30ee1"
+    },
+    "poirot": {
+      "path": "outputs/poirot/poirot_persona_generated.json",
+      "sha256": "380669eb3213fdfccc363a6c80ca78fce0636a62503de03aeaf8778470318d64"
+    },
+    "layton": {
+      "path": "characters/layton/layton_persona_curated_v2.json",
+      "sha256": "d027be4cc2fd31480f1ee140af4be996daf4b63f362950fca20cd5cded4a5f4e"
+    }
+  }
+}

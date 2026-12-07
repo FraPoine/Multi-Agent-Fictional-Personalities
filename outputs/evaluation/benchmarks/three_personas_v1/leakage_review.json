@@ -79,7 +79,7 @@
       "message_id": "a749da8b7ce04493b09b152d6c664bd5_message_0003",
       "trial_id": "trial_1b68cf7b0e11db53f3a3f721390e87b8",
       "decision": "selected",
-      "mask_count": 0
+      "mask_count": 1
     },
     {
       "scenario_id": "scenario_04",
@@ -135,7 +135,7 @@
       "message_id": "3ed6b214dd184b6c8deb34a8e020c177_message_0004",
       "trial_id": "trial_5e77d528219e3de88ca2026d23a0b1da",
       "decision": "selected",
-      "mask_count": 0
+      "mask_count": 1
     },
     {
       "scenario_id": "scenario_06",
