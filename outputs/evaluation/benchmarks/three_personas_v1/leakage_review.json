@@ -1,0 +1,149 @@
+{
+  "manual_review_required": true,
+  "decisions": [
+    {
+      "scenario_id": "scenario_01",
+      "run_id": "f5de3456819741518e86de39244cd879",
+      "message_id": "f5de3456819741518e86de39244cd879_message_0003",
+      "trial_id": "trial_2880283a50534804fcd030dad6644386",
+      "decision": "selected",
+      "mask_count": 0
+    },
+    {
+      "scenario_id": "scenario_01",
+      "run_id": "f5de3456819741518e86de39244cd879",
+      "message_id": "f5de3456819741518e86de39244cd879_message_0004",
+      "trial_id": "trial_6a155842c9caef17deae444616a7ccd1",
+      "decision": "selected",
+      "mask_count": 0
+    },
+    {
+      "scenario_id": "scenario_01",
+      "run_id": "f5de3456819741518e86de39244cd879",
+      "message_id": "f5de3456819741518e86de39244cd879_message_0005",
+      "trial_id": "trial_e5d9566ad309eb76be3c713fc67d2d25",
+      "decision": "selected",
+      "mask_count": 0
+    },
+    {
+      "scenario_id": "scenario_02",
+      "run_id": "c0e75a7036124806ba29b96153ced925",
+      "message_id": "c0e75a7036124806ba29b96153ced925_message_0003",
+      "trial_id": "trial_4965d80599c2098edce43149b3d974cc",
+      "decision": "selected",
+      "mask_count": 0
+    },
+    {
+      "scenario_id": "scenario_02",
+      "run_id": "c0e75a7036124806ba29b96153ced925",
+      "message_id": "c0e75a7036124806ba29b96153ced925_message_0004",
+      "trial_id": "trial_d7f3b0fe7163c8c30d0d66b9f2f47556",
+      "decision": "selected",
+      "mask_count": 0
+    },
+    {
+      "scenario_id": "scenario_02",
+      "run_id": "c0e75a7036124806ba29b96153ced925",
+      "message_id": "c0e75a7036124806ba29b96153ced925_message_0005",
+      "trial_id": "trial_ae5be1d37c6da31a24187aa636d8bb9d",
+      "decision": "selected",
+      "mask_count": 0
+    },
+    {
+      "scenario_id": "scenario_03",
+      "run_id": "54b8debe2f2c4c228d777d30ffcdb417",
+      "message_id": "54b8debe2f2c4c228d777d30ffcdb417_message_0003",
+      "trial_id": "trial_053f5480e984e9f38af4c5f1c4800415",
+      "decision": "selected",
+      "mask_count": 0
+    },
+    {
+      "scenario_id": "scenario_03",
+      "run_id": "54b8debe2f2c4c228d777d30ffcdb417",
+      "message_id": "54b8debe2f2c4c228d777d30ffcdb417_message_0004",
+      "trial_id": "trial_014e906fccc2512c569b2e3389723b30",
+      "decision": "selected",
+      "mask_count": 0
+    },
+    {
+      "scenario_id": "scenario_03",
+      "run_id": "54b8debe2f2c4c228d777d30ffcdb417",
+      "message_id": "54b8debe2f2c4c228d777d30ffcdb417_message_0005",
+      "trial_id": "trial_7e04a9631245026ff544087e9345528a",
+      "decision": "selected",
+      "mask_count": 0
+    },
+    {
+      "scenario_id": "scenario_04",
+      "run_id": "a749da8b7ce04493b09b152d6c664bd5",
+      "message_id": "a749da8b7ce04493b09b152d6c664bd5_message_0003",
+      "trial_id": "trial_1b68cf7b0e11db53f3a3f721390e87b8",
+      "decision": "selected",
+      "mask_count": 0
+    },
+    {
+      "scenario_id": "scenario_04",
+      "run_id": "a749da8b7ce04493b09b152d6c664bd5",
+      "message_id": "a749da8b7ce04493b09b152d6c664bd5_message_0004",
+      "trial_id": "trial_19dca109bdf65ca844223edd2f3aef86",
+      "decision": "selected",
+      "mask_count": 1
+    },
+    {
+      "scenario_id": "scenario_04",
+      "run_id": "a749da8b7ce04493b09b152d6c664bd5",
+      "message_id": "a749da8b7ce04493b09b152d6c664bd5_message_0005",
+      "trial_id": "trial_befe4c07977009ec0fd45472e690e4ba",
+      "decision": "selected",
+      "mask_count": 0
+    },
+    {
+      "scenario_id": "scenario_05",
+      "run_id": "de247be9853b48df81d2e95328cace70",
+      "message_id": "de247be9853b48df81d2e95328cace70_message_0003",
+      "trial_id": "trial_a33635353065bd54fbd6b33e17726fa3",
+      "decision": "selected",
+      "mask_count": 0
+    },
+    {
+      "scenario_id": "scenario_05",
+      "run_id": "de247be9853b48df81d2e95328cace70",
+      "message_id": "de247be9853b48df81d2e95328cace70_message_0004",
+      "trial_id": "trial_9d75ace649831355ffef861643919fa2",
+      "decision": "selected",
+      "mask_count": 1
+    },
+    {
+      "scenario_id": "scenario_05",
+      "run_id": "de247be9853b48df81d2e95328cace70",
+      "message_id": "de247be9853b48df81d2e95328cace70_message_0005",
+      "trial_id": "trial_6cc33a99e6aa44a1b88abaeb0498b14b",
+      "decision": "selected",
+      "mask_count": 0
+    },
+    {
+      "scenario_id": "scenario_06",
+      "run_id": "3ed6b214dd184b6c8deb34a8e020c177",
+      "message_id": "3ed6b214dd184b6c8deb34a8e020c177_message_0003",
+      "trial_id": "trial_b4e88dc2c48f734cfdc9fd6b501edbdc",
+      "decision": "selected",
+      "mask_count": 0
+    },
+    {
+      "scenario_id": "scenario_06",
+      "run_id": "3ed6b214dd184b6c8deb34a8e020c177",
+      "message_id": "3ed6b214dd184b6c8deb34a8e020c177_message_0004",
+      "trial_id": "trial_5e77d528219e3de88ca2026d23a0b1da",
+      "decision": "selected",
+      "mask_count": 0
+    },
+    {
+      "scenario_id": "scenario_06",
+      "run_id": "3ed6b214dd184b6c8deb34a8e020c177",
+      "message_id": "3ed6b214dd184b6c8deb34a8e020c177_message_0005",
+      "trial_id": "trial_e0587c3cd3fddba5bd2310b80ded787d",
+      "decision": "selected",
+      "mask_count": 0
+    }
+  ]
+}
