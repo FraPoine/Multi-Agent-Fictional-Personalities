@@ -55,4 +55,4 @@ def test_model_configuration_required(tmp_path, value):
 
 
 def test_model_is_frozen():
-    assert load_three_persona_benchmark_config(CONFIG).model == 'gpt-5.6-luna'
+    assert load_three_persona_benchmark_config(CONFIG).model == 'gpt-6-luna'
