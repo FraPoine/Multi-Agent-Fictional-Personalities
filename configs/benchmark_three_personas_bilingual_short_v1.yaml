@@ -1,0 +1,12 @@
+benchmark:
+  benchmark_id: three_personas_bilingual_short_v1
+  source_benchmark_id: three_personas_v1
+  experiment_seed: 42
+  trials_per_participant: 6
+  trials_per_character: 2
+  familiarity_threshold: 2
+  translation_provider: copilot
+  translation_selection:
+    mode: fusion
+    requested_model: fusion
+    fusion_tier: standard

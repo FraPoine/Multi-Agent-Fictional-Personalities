@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="{{ language }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ text.title }}</title>
+<style>body{font-family:system-ui;max-width:48rem;margin:3rem auto;padding:0 1rem;line-height:1.5}main{border:1px solid #ccc;padding:2rem;border-radius:10px}label{display:block;margin:.6rem 0}blockquote{background:#f3f5f7;padding:1.2rem;white-space:pre-wrap}.error{color:#a11}button{padding:.7rem}</style>
+</head><body><main>
+<h1>{{ text.title }}</h1><p>{{ text.instructions }}</p><p>{{ text.privacy }}</p>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if not started %}
+<p>{{ text.language }} / Scegli la lingua prima di iniziare.</p>
+<form method="post" action="/sessions">
+<label>Pseudonymous ID / Identificativo pseudonimo <input name="rater_id" value="{{ rater_id }}" minlength="3" maxlength="64" required></label>
+<fieldset><legend>Language / Lingua</legend>
+<label><input type="radio" name="language" value="en" required> English</label>
+<label><input type="radio" name="language" value="it" required> Italiano*</label>
+</fieldset><p>{{ disclaimer }}</p><button>Begin / Inizia</button></form>
+{% elif not screened %}
+{% if language == 'it' %}<p>{{ disclaimer }}</p>{% endif %}
+<h2>{{ text.familiarity }}</h2><p>{{ text.screen_instructions }}</p>
+<form method="post" action="/familiarity"><input type="hidden" name="rater_id" value="{{ rater_id }}">
+{% for id, name in names.items() %}<fieldset><legend>{{ name }}</legend>
+{% for label in text.scores %}<label><input type="radio" name="{{ id }}" value="{{ loop.index0 }}" required>{{ loop.index0 }} — {{ label }}</label>{% endfor %}
+</fieldset>{% endfor %}
+<fieldset><legend>{{ text.previous }}</legend><label><input type="radio" name="prior_exposure" value="yes" required>{{ text.yes }}</label>
+<label><input type="radio" name="prior_exposure" value="no" required>{{ text.no }}</label></fieldset>
+<button>{{ text.save }}</button></form>
+{% elif complete %}
+<h2>{{ text.complete }}</h2><p>{{ text.submitted }}: {{ count }}/6.</p>
+{% elif trial %}
+<p>{{ text.progress }} {{ count + 1 }}/6</p><blockquote>{{ trial.display_text }}</blockquote>
+<form method="post" action="/responses"><input type="hidden" name="rater_id" value="{{ rater_id }}"><input type="hidden" name="trial_id" value="{{ trial.trial_id }}">
+<fieldset><legend>{{ text.question }}</legend>{% for id, name in candidates %}<label><input type="radio" name="selected_character_id" value="{{ id }}" required>{{ name }}</label>{% endfor %}</fieldset>
+<fieldset><legend>{{ text.confidence }}</legend>{% for value in range(1,6) %}<label><input type="radio" name="confidence" value="{{ value }}" required>{{ value }}</label>{% endfor %}</fieldset>
+<button>{{ text.submit }}</button></form>
+{% endif %}</main></body></html>

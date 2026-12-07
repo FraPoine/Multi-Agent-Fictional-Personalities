@@ -12,6 +12,11 @@ logs/
 data/personas/
 outputs/*/runs/
 outputs/evaluation/pilots/
+outputs/evaluation/benchmarks/three_personas_bilingual_short_v1/sessions.jsonl
+outputs/evaluation/benchmarks/three_personas_bilingual_short_v1/responses.jsonl
+outputs/evaluation/benchmarks/three_personas_bilingual_short_v1/.responses.lock
+outputs/evaluation/benchmarks/three_personas_bilingual_short_v1/analysis.json
+outputs/evaluation/benchmarks/three_personas_bilingual_short_v1/report.md
 *.tmp
 *.swp
 .DS_Store
