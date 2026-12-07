@@ -1,6 +1,6 @@
 # Existing project runtime
 openai
-github-copilot-sdk==1.0.26
+github-copilot-sdk==1.0.32
 python-dotenv
 jinja2
 pydantic

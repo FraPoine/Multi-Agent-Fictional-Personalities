@@ -1,4 +1,4 @@
-"""Stateless synchronous text generation through GitHub Copilot SDK 1.0.26."""
+"""Stateless synchronous text generation through GitHub Copilot SDK 1.0.32."""
 
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
