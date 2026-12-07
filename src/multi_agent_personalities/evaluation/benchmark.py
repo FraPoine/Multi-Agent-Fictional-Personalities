@@ -85,6 +85,8 @@ def _load_run(directory, run_id):
 
 
 def _validate_run(run, scenario, config):
+    if run.model_selection is not None and run.model_selection.mode != "fixed":
+        raise ValueError(f"source run {run.run_id} uses Fusion routing; fixed-model benchmark required")
     order = tuple(IDS[slug] for slug in scenario.speaker_order)
     if (run.topic != scenario.topic or run.character_ids != order or run.turn_count != 6
             or run.status != "completed" or run.provider != "copilot"

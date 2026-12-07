@@ -299,10 +299,12 @@ provider configured only with that participant's `agent_reply` fixture. The
 binding contains no turn index, history, run ID, output path, selection state,
 or investigation state. It is never serialized into `run.json`.
 
-One conversation currently requires uniform declared provider and model names
-across all bindings. `ConversationRun` remains unchanged and stores those
-validated values once at run level, while each generated `Message` retains its
-compatible top-level provider and model fields.
+One conversation requires a uniform provider and selection policy across all
+bindings. Fixed/default requests preserve uniform model-name validation.
+Explicit Copilot Fusion permits different or unknown attributed response models
+under one requested policy and tier. Compatible top-level fields coexist with
+optional requested-policy and response-provenance fields; see
+[Copilot model selection](copilot_fusion.md).
 
 ## Successful generation result schemas
 
@@ -318,7 +320,12 @@ GenerationResult
     ├── finish_reason: optional non-empty string
     ├── request_id: optional non-empty string
     ├── latency_ms: optional non-negative number
-    └── retry_count: non-negative integer, default 0
+    ├── retry_count: non-negative integer, default 0
+    ├── model_selection: optional immutable requested policy
+    ├── model_attribution: optional response/response_fusion/usage_api_call/missing/ambiguous
+    ├── response_api_call_id, response_model_label: optional raw response labels
+    ├── response_fusion: optional allowlisted routing labels
+    └── usage_events: optional ordered allowlisted usage records
 ```
 
 `TokenUsage`, `GenerationMetadata`, and `GenerationResult` are immutable
@@ -328,7 +335,7 @@ zero. `GenerationResult.text` must contain non-whitespace content, but
 validation preserves the supplied text rather than stripping it.
 
 `GenerationResult` represents successful generation only. It has no error,
-status, cost, provider-SDK object, or provider-specific metadata field.
+status, cost, raw provider-SDK object, authentication token, or internal reasoning.
 Generation failures continue to be exceptions. No persisted total-token or
 cost field exists, and no pricing calculation is defined.
 
@@ -338,7 +345,8 @@ Task 8 implemented these schemas and validation. Task 9 migrates
 or usage, finish reason `completed`, no request ID or latency, and retry count
 zero. Persona extraction consumes only `result.text`. Task 10 makes
 `generate_reply()` store both `result.text` and `result.metadata` in newly
-generated messages. Run-level aggregation remains future work.
+generated messages. New runs also record distinct attributed response models and
+an unattributed-turn count, without inferring missing historical provenance.
 
 ## 5. ConversationRun
 

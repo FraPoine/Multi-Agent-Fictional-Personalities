@@ -85,6 +85,11 @@ def simulate_chat(
         raise ValueError("participants must use one uniform model_name")
     provider_name = participants[0].provider_name
     model_name = participants[0].model_name
+    selections = {participant.model_selection for participant in participants}
+    if len(selections) != 1:
+        raise ValueError("participants must use one uniform model selection policy")
+    model_selection = participants[0].model_selection
+    fusion = model_selection is not None and model_selection.mode == "fusion"
 
     created_at = timestamp or datetime.now(timezone.utc)
     if created_at.tzinfo is None or created_at.utcoffset() is None:
@@ -139,6 +144,15 @@ def simulate_chat(
             raise ValueError(
                 "generated message provider must match the selected participant"
             )
+        metadata = generated_message.generation_metadata
+        if fusion and (metadata is None or metadata.model_selection != model_selection
+                       or generated_message.model != metadata.model):
+            raise ValueError("generated Fusion message must match the selection policy and attribution")
+        if metadata is not None and metadata.model_selection is not None:
+            if model_selection is not None and metadata.model_selection != model_selection:
+                raise ValueError("generated message selection policy must match the participant")
+            if not fusion and metadata.model_selection.mode == "fusion":
+                raise ValueError("Fusion generation requires explicit participant selection")
         if (
             participant.model_name is not None
             and generated_message.model != participant.model_name
@@ -161,13 +175,24 @@ def simulate_chat(
         )
 
     message_models = {message.model for message in history}
-    if len(message_models) != 1:
+    if not fusion and len(message_models) != 1:
         raise ValueError("generated messages must use one uniform model")
-    effective_model = history[0].model
+    effective_model = history[0].model if len(message_models) == 1 else None
     if model_name is not None and effective_model != model_name:
         raise ValueError(
             "generated message model must match the declared model"
         )
+    observed_models = tuple(dict.fromkeys(
+        message.generation_metadata.model for message in history
+        if message.generation_metadata is not None and message.generation_metadata.model is not None
+    ))
+    unattributed_turn_count = sum(
+        message.generation_metadata is None or message.generation_metadata.model is None
+        for message in history
+    )
+    if model_selection is not None:
+        effective_model = (observed_models[0]
+                           if len(observed_models) == 1 and not unattributed_turn_count else None)
 
     return ConversationRun(
         run_id=resolved_run_id,
@@ -182,4 +207,8 @@ def simulate_chat(
         prompt_variant=prompt_variant if template_hash is not None else None,
         prompt_template_sha256=template_hash,
         messages=tuple(history),
+        model_selection=model_selection,
+        configured_model=model_selection.requested_model if model_selection else None,
+        observed_models=observed_models,
+        unattributed_turn_count=unattributed_turn_count,
     )

@@ -7,6 +7,7 @@ from datetime import datetime
 from multi_agent_personalities.agent_runtime import generate_reply
 from multi_agent_personalities.llm.base import LLMProvider
 from multi_agent_personalities.models import Message, Persona
+from multi_agent_personalities.models.model_selection import ModelSelection
 
 
 @dataclass(frozen=True)
@@ -17,6 +18,7 @@ class ConversationParticipant:
     provider: LLMProvider
     provider_name: str
     model_name: str | None = None
+    model_selection: ModelSelection | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.provider_name, str) or not self.provider_name.strip():
@@ -25,6 +27,13 @@ class ConversationParticipant:
             not isinstance(self.model_name, str) or not self.model_name.strip()
         ):
             raise ValueError("model_name must not be empty when provided")
+        if self.model_selection is not None:
+            if self.provider_name != "copilot":
+                raise ValueError("explicit model selection requires Copilot")
+            expected_model = (self.model_selection.requested_model
+                              if self.model_selection.mode == "fixed" else None)
+            if self.model_name != expected_model:
+                raise ValueError("model_name must agree with model selection policy")
 
     @property
     def character_id(self) -> str:
@@ -60,6 +69,7 @@ def generate_participant_reply(
         provider=participant.provider,
         provider_name=participant.provider_name,
         model_name=participant.model_name,
+        model_selection=participant.model_selection,
         timestamp=timestamp,
         prompt_variant=prompt_variant,
     )

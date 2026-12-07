@@ -73,6 +73,12 @@ class Message(BaseModel):
                 "message provider must match generation metadata provider"
             )
         reported_model = self.generation_metadata.model
+        selection = self.generation_metadata.model_selection
+        if selection is not None:
+            expected_model = (reported_model if selection.mode == "fusion"
+                              else selection.requested_model)
+            if self.model != expected_model:
+                raise ValueError("message model must agree with the generation selection policy")
         if reported_model is not None and self.model != reported_model:
             raise ValueError(
                 "message model must match reported generation metadata model"

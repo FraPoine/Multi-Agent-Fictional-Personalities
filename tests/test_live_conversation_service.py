@@ -160,7 +160,10 @@ def test_selected_model_is_preserved_when_provider_omits_metadata(
         ),
     )
     assert all(call[0] == "gpt-test" for call in calls)
-    assert result.run.model == "gpt-test"
+    assert result.run.model is None
+    assert result.run.configured_model == "gpt-test"
+    assert result.run.observed_models == ()
+    assert result.run.unattributed_turn_count == 4
     assert all(message.model == "gpt-test" for message in result.run.messages)
     assert all(
         message.generation_metadata is not None

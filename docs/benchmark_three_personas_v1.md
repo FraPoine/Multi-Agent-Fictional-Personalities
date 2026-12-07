@@ -1,5 +1,11 @@
 # Three-persona blind identification development protocol
 
+Implementation note: previous runs requested a fixed model on an account later
+discovered to support only Fusion. Stored metadata remains historical evidence,
+not proof of controlled model selection; existing results remain exploratory.
+The frozen importer rejects explicit Fusion runs. See
+[model provenance and experimental interpretation](copilot_fusion.md).
+
 Finalize and version this protocol before collecting human ratings. Record later methodological changes as deviations or exploratory analyses. This is a development benchmark, not the final four-character experiment.
 
 The research question is whether blind evaluators identify fictional-persona-conditioned agents above the three-way chance level. The null hypothesis is accuracy of 1/3; the directional alternative is greater than 1/3. Recognition is measured directly; confidence is subjective certainty, and neither establishes behavioral fidelity or authentic personality reproduction.

@@ -1228,6 +1228,14 @@ contracts; later controlled live comparisons are needed to assess behavior.
 
 ## Logging policy
 
+Conversation model selection can be explicit fixed or Copilot Fusion. Fixed
+requests preserve uniform-model validation; Fusion permits mixed or unknown
+response attribution under one uniform provider/policy/tier. Requested policy,
+response attribution and ordered usage evidence are distinct. See
+[Copilot selection and provenance](copilot_fusion.md) for SDK requirements,
+validation rules, artifact fields, experimental limitations and a live smoke
+command. Investigation configuration is unchanged.
+
 Implemented conversation persistence writes each complete conversation beneath
 the configured output root:
 
@@ -1247,10 +1255,11 @@ persistence does not create `steps.jsonl`.
 canonical ordered per-turn generation trace, with one complete `Message` per
 line. For new messages, both structured artifacts contain the same nested
 generation metadata; legacy artifacts that omit it remain readable.
-`transcript.md` intentionally excludes technical metadata. Mock metadata is
-deterministic and mostly `null`; real token, latency, and request values depend
-on future providers. There is no cost calculation or broader event-logging
-system.
+`transcript.md` displays the requested selection policy, response-model summary,
+per-turn attribution and ordered usage-model labels. Mock metadata is
+deterministic and mostly `null`; Copilot retains available token, latency and
+request evidence conservatively. There is no cost calculation or broader
+event-logging system.
 
 ## Verified smoke-test path
 

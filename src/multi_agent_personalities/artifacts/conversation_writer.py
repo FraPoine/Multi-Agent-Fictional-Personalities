@@ -22,6 +22,20 @@ def _render_transcript(run: ConversationRun) -> str:
     ]
     if run.model is not None:
         metadata.append(f"**Model:** {run.model}  ")
+    if run.model_selection is not None:
+        metadata.extend([
+            f"**Selection mode:** {run.model_selection.mode}  ",
+            f"**Requested model/routing:** {run.model_selection.requested_model}  ",
+        ])
+        if run.model_selection.fusion_tier is not None:
+            metadata.append(f"**Fusion tier:** {run.model_selection.fusion_tier}  ")
+        if run.model_selection.mode == "fixed":
+            metadata.append("Fixed model requested; per-turn reported attribution is below.  ")
+    else:
+        metadata.append("**Selection policy:** not recorded / SDK default  ")
+    if run.observed_models is not None:
+        metadata.append(f"**Reported response models:** {', '.join(run.observed_models) or 'none'}  ")
+        metadata.append(f"**Unattributed turns:** {run.unattributed_turn_count}  ")
     metadata.extend(
         [
             f"**Seed:** {run.seed}  ",
@@ -38,6 +52,45 @@ def _render_transcript(run: ConversationRun) -> str:
                 "",
             ]
         )
+        generation = message.generation_metadata
+        if (run.model_selection is not None and run.model_selection.mode == "fixed"
+                and generation is not None and generation.model is None):
+            sections.extend([
+                f"**Configured compatibility label:** {message.model} (unverified)  ", "",
+            ])
+        reported = generation.model if generation is not None else None
+        attribution = (generation.model_attribution or "historical attribution not recorded"
+                       if generation is not None else "not recorded")
+        sections.extend([
+            f"**Reported response model:** {reported or 'unknown'} ({attribution})  ",
+            "",
+        ])
+        if generation is not None and generation.response_model_label is not None:
+            sections.extend([
+                f"**Raw response model label:** {generation.response_model_label}  ",
+                "",
+            ])
+        if generation is not None and generation.response_fusion is not None:
+            routing = generation.response_fusion
+            sections.extend([
+                f"**Response Fusion labels:** source={routing.source_model or 'unknown'}; "
+                f"synthetic={routing.synthetic_model or 'unknown'}; role={routing.role or 'unknown'}  ",
+                "",
+            ])
+        if generation is not None and generation.usage_events:
+            labels = []
+            for event in generation.usage_events:
+                label = event.model or "unknown"
+                if event.response_model is not None:
+                    label += f" (response_model={event.response_model})"
+                if event.fusion is not None and event.fusion.source_model is not None:
+                    label += f" (source_model={event.fusion.source_model})"
+                labels.append(label)
+            sections.extend([
+                "**Usage-event models (ordered; may include auxiliary calls):** "
+                + ", ".join(labels),
+                "",
+            ])
         if message.text:
             sections.extend([message.text, ""])
         else:

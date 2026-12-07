@@ -96,6 +96,29 @@ def test_reject_bad_source(sources, change):
     assert not (root / 'evaluation' / 'benchmarks' / 'three_personas_v1').exists()
 
 
+def test_fixed_benchmark_rejects_even_uniform_model_fusion_run(sources):
+    from multi_agent_personalities.models import GenerationMetadata
+    from multi_agent_personalities.models.model_selection import ModelSelection
+
+    root, _, runs = sources
+    run = runs[0]
+    selection = ModelSelection(mode="fusion", requested_model="fusion", fusion_tier="standard")
+    messages = tuple(message.model_copy(update={
+        "generation_metadata": GenerationMetadata(
+            provider="copilot", model=run.model, model_selection=selection,
+            model_attribution="response",
+        ),
+    }) for message in run.messages)
+    fusion_run = ConversationRun.model_validate({
+        **run.model_dump(), "configured_model": "fusion", "model_selection": selection,
+        "messages": messages, "observed_models": (run.model,), "unattributed_turn_count": 0,
+    })
+    replace_run(root, fusion_run)
+    with pytest.raises(ValueError, match="Fusion"):
+        prepare(sources)
+    assert not (root / 'evaluation' / 'benchmarks' / 'three_personas_v1').exists()
+
+
 def test_mask_and_fallback(sources):
     root, _, runs = sources
     run = runs[0]

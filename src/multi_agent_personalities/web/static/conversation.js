@@ -83,3 +83,19 @@ function initializeConversationLoading() {
 }
 
 initializeConversationLoading();
+
+function initializeModelSelection() {
+    const mode = document.querySelector("#copilot-selection-mode");
+    const model = document.querySelector("#copilot-model");
+    const tier = document.querySelector("#copilot-fusion-tier");
+    if (!mode || !model || !tier) return;
+    const update = () => {
+        model.disabled = mode.value === "fusion";
+        model.required = mode.value === "fixed";
+        tier.disabled = mode.value !== "fusion";
+    };
+    mode.addEventListener("change", update);
+    update();
+}
+
+initializeModelSelection();

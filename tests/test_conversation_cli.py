@@ -100,6 +100,48 @@ def test_cli_requires_characters_and_topic(capsys: pytest.CaptureFixture[str]) -
     assert "required" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("mode,model,tier", [
+    ("fusion", None, None), ("fusion", None, "high"), ("fixed", "test-model", None),
+])
+def test_cli_copilot_policy_reaches_service(tmp_path, monkeypatch, mode, model, tier):
+    from tests.test_fusion_conversation import offline_factory
+    from multi_agent_personalities.application import run_conversation
+    from multi_agent_personalities.models.model_selection import ModelSelection
+
+    selection = ModelSelection(mode=mode, requested_model=model or "fusion",
+                               fusion_tier=(tier or "standard") if mode == "fusion" else None)
+    factory, calls, constructions = offline_factory((model or "actual",) * 6, selection=selection)
+    captured = {}
+
+    def offline_service(**kwargs):
+        captured.update(kwargs)
+        return run_conversation(**kwargs, _copilot_provider_factory=factory)
+
+    monkeypatch.setattr(conversation_cli, "run_conversation", offline_service)
+    argv = arguments(tmp_path, "--provider", "copilot", "--copilot-selection-mode", mode)
+    if model:
+        argv.extend(["--copilot-model", model])
+    if tier:
+        argv.extend(["--copilot-fusion-tier", tier])
+    assert main(argv) == 0
+    assert captured["copilot_selection_mode"] == mode
+    assert captured["copilot_model"] == model
+    assert len(calls) == 6
+    assert len(constructions) == 2
+
+
+def test_cli_invalid_fusion_model_fails_before_sdk(tmp_path, monkeypatch, capsys):
+    from multi_agent_personalities.llm import copilot_provider
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("SDK should not start")
+
+    monkeypatch.setattr(copilot_provider, "CopilotClient", forbidden)
+    assert main(arguments(tmp_path, "--provider", "copilot", "--copilot-selection-mode", "fusion",
+                          "--copilot-model", "fixed-model")) == 2
+    assert "Fusion cannot be combined" in capsys.readouterr().err
+
+
 def test_existing_run_returns_nonzero_without_success_text(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],

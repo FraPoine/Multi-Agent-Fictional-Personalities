@@ -12,7 +12,10 @@ from multi_agent_personalities.models.generation import (
     GenerationMetadata,
     GenerationResult,
     TokenUsage,
+    FusionProvenance,
+    UsageEventProvenance,
 )
+from multi_agent_personalities.models.model_selection import ModelSelection
 from multi_agent_personalities.models.identifiers import validate_run_id
 from multi_agent_personalities.models.investigation import (
     AgentAnalysis,
@@ -66,6 +69,7 @@ __all__ = [
     "ResourceConsultation",
     "Message", "Persona", "PublicEvaluationTrial", "RaterResponse",
     "TokenUsage", "TrialAnswer", "EvaluationTrial", "validate_run_id",
+    "ModelSelection", "FusionProvenance", "UsageEventProvenance",
 ]
 
 # Legacy round symbols remain directly importable until the Sprint 7 UX rewrite,

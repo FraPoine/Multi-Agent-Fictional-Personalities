@@ -179,6 +179,23 @@
                     {% endif %}
 
                     <div class="provider-model-group">
+                        <label class="field-label" for="copilot-selection-mode">Copilot model selection</label>
+                        <select class="form-control" id="copilot-selection-mode" name="copilot_selection_mode">
+                            <option value=""{% if not copilot_selection_mode_value %} selected{% endif %}>SDK default / existing selection</option>
+                            <option value="fixed"{% if copilot_selection_mode_value == "fixed" %} selected{% endif %}>Fixed model</option>
+                            <option value="fusion"{% if copilot_selection_mode_value == "fusion" %} selected{% endif %}>Copilot Fusion</option>
+                        </select>
+                        <p>Fusion routes automatically and may use different models during a conversation.</p>
+                        {% if field_errors.get("copilot_selection_mode") %}
+                            <p class="field-error">{{ field_errors.get("copilot_selection_mode") }}</p>
+                        {% endif %}
+                        <label class="field-label" for="copilot-fusion-tier">Fusion tier</label>
+                        <select class="form-control" id="copilot-fusion-tier" name="copilot_fusion_tier">
+                            <option value=""{% if not copilot_fusion_tier_value %} selected{% endif %}>Standard (default for Fusion)</option>
+                            {% for tier in ("standard", "high", "max") %}
+                                <option value="{{ tier }}"{% if copilot_fusion_tier_value == tier %} selected{% endif %}>{{ tier | capitalize }}</option>
+                            {% endfor %}
+                        </select>
                         <label class="field-label" for="copilot-model">
                             Copilot model <span class="optional-label">Optional</span>
                         </label>
@@ -194,7 +211,7 @@
                             {% if field_errors.get("copilot_model") %}aria-invalid="true"{% endif %}
                         >
                         <p id="copilot-model-help">
-                            Leave empty to use the Copilot SDK default model.
+                            Fixed requires a model identifier. Fusion requires no fixed model. Leave both selection and model empty to use the SDK default.
                         </p>
                         {% if field_errors.get("copilot_model") %}
                             <p class="field-error" id="copilot-model-error">
@@ -228,6 +245,13 @@
                     <h2 id="transcript-title">Conversation transcript</h2>
                 </div>
                 {% if conversation_result %}
+                    {% if conversation_result.run.model_selection %}
+                        <p>Selection: {{ conversation_result.run.model_selection.mode }};
+                            requested {{ conversation_result.run.model_selection.requested_model }}
+                            {% if conversation_result.run.model_selection.fusion_tier %}({{ conversation_result.run.model_selection.fusion_tier }}){% endif %}.
+                            Reported response models: {{ conversation_result.run.observed_models | join(', ') or 'none' }};
+                            unattributed turns: {{ conversation_result.run.unattributed_turn_count }}.</p>
+                    {% endif %}
                     <span
                         class="status-label status-label--completed"
                         data-transcript-status
@@ -257,6 +281,7 @@
                                         <div class="message-identity">
                                             <h3 class="message-speaker">{{ presented.message.speaker_name }}</h3>
                                             <p class="message-turn">Turn {{ presented.message.turn_index + 1 }}</p>
+                                            <p>Reported model: {{ presented.message.generation_metadata.model if presented.message.generation_metadata and presented.message.generation_metadata.model else 'unknown' }}</p>
                                         </div>
                                     </header>
                                     <div class="message-content message-content--markdown">

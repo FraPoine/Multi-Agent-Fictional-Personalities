@@ -367,7 +367,7 @@ python scripts/run_conversation.py \
 
 The required options are `--characters` (two or more unique supported slugs)
 and `--topic`. Optional arguments are `--turn-count` (default `6`),
-`--provider` (default and currently only `mock`), `--seed` (default `42`),
+`--provider` (`mock` by default, or `copilot`), `--seed` (default `42`),
 `--output-root` (default `outputs`), and `--run-id` (otherwise generated). The
 supported conversation character slugs are `sherlock`, `poirot`, `layton`, and
 `kogoro`, in that order. Layton and Kogoro are manually curated candidates with
@@ -378,6 +378,14 @@ through the existing mock CLI and mock/Copilot conversation service. See
 support remains limited to Sherlock and Poirot. See also
 [Kogoro provenance and limitations](characters/kogoro/README.md) and the
 [Sprint 8.4 verification report](docs/sprint_8_4_completion.md).
+
+Copilot supports explicit fixed models and Fusion routing. Use
+`--copilot-selection-mode fixed --copilot-model <model>` for a fixed request,
+or `--copilot-selection-mode fusion --copilot-fusion-tier standard` for Fusion.
+Fusion needs no fixed model identifier and may use different models during a
+conversation. High and Max tiers are also supported. Existing callers omitting
+the new options keep their prior selection behavior. See
+[configuration, provenance, experimental limits, and executable Fusion example](docs/copilot_fusion.md).
 
 ## Generated artifacts
 
@@ -394,13 +402,18 @@ outputs/conversations/runs/<run-id>/
   nested generation metadata on new messages.
 - `messages.jsonl` is the canonical ordered per-turn generation trace. Each
   line contains one complete serialized message with the same nested metadata.
-- `transcript.md` is the human-readable Markdown transcript and deliberately
-  omits technical generation metadata.
+- `transcript.md` is the human-readable Markdown transcript, including model
+  selection policy, reported per-turn models, and attribution status.
 
 Artifacts created before generation metadata was introduced remain readable.
-Current mock metadata is deterministic and mostly contains `null` values. Real
-token counts, latency, request IDs, and retry observations require a future
-provider; no cost calculation or broader logging system exists yet.
+Current mock metadata is deterministic and mostly contains `null` values.
+Copilot records available generation metadata conservatively; no cost calculation
+or broader logging system exists yet. Requested model selection is distinct from
+reported response attribution. Earlier fixed-request development results remain
+exploratory because the account was later discovered to support only Fusion;
+stored metadata does not establish controlled model selection. Fusion runs
+measure the complete routed system and are rejected by the frozen fixed-model
+benchmark importer.
 
 Persistence atomically reserves each run ID with a per-run lock file, writes
 through a temporary sibling directory, and publishes only after all files are

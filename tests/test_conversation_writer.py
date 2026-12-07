@@ -173,6 +173,12 @@ def test_writes_exact_files_and_round_trippable_models(tmp_path: Path) -> None:
         "request_id": None,
         "latency_ms": None,
         "retry_count": 0,
+        "model_selection": None,
+        "model_attribution": None,
+        "response_api_call_id": None,
+        "response_model_label": None,
+        "response_fusion": None,
+        "usage_events": None,
     }
     run_payload = json.loads(run_text)
     assert all(
@@ -225,6 +231,12 @@ def test_structured_artifacts_preserve_ordered_generation_metadata(
         "request_id": "request-001",
         "latency_ms": 14.5,
         "retry_count": 1,
+        "model_selection": None,
+        "model_attribution": None,
+        "response_api_call_id": None,
+        "response_model_label": None,
+        "response_fusion": None,
+        "usage_events": None,
     }
     partial = jsonl_payloads[1]["generation_metadata"]
     assert partial == {
@@ -235,6 +247,12 @@ def test_structured_artifacts_preserve_ordered_generation_metadata(
         "request_id": None,
         "latency_ms": None,
         "retry_count": 0,
+        "model_selection": None,
+        "model_attribution": None,
+        "response_api_call_id": None,
+        "response_model_label": None,
+        "response_fusion": None,
+        "usage_events": None,
     }
     assert ConversationRun.model_validate(run_payload) == run
     assert [Message.model_validate(row) for row in jsonl_payloads] == list(

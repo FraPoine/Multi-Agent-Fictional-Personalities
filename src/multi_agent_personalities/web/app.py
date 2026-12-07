@@ -14,6 +14,7 @@ from fastapi.templating import Jinja2Templates
 from markdown_it import MarkdownIt
 from markupsafe import Markup
 
+from multi_agent_personalities.models.model_selection import resolve_model_selection
 from multi_agent_personalities.case_catalog import (
     CaseCatalog,
     default_case_catalog_directory,
@@ -232,6 +233,8 @@ def _page_context(
     turn_count: int | str = 6,
     provider: str = "mock",
     copilot_model: str = "",
+    copilot_selection_mode: str = "",
+    copilot_fusion_tier: str = "",
     prompt_variant: str = "baseline_v1",
     conversation_result: ConversationResult | None = None,
     field_errors: Mapping[str, str] | None = None,
@@ -272,6 +275,8 @@ def _page_context(
         ),
         "provider_value": provider,
         "copilot_model_value": copilot_model,
+        "copilot_selection_mode_value": copilot_selection_mode,
+        "copilot_fusion_tier_value": copilot_fusion_tier,
         "prompt_variant_value": prompt_variant,
         "prompt_variants": tuple(PROMPT_SOURCES),
         "available_characters": available_characters,
@@ -454,6 +459,8 @@ def create_app(
         turn_count: Annotated[str | None, Form()] = None,
         provider: Annotated[str | None, Form()] = None,
         copilot_model: Annotated[str | None, Form()] = None,
+        copilot_selection_mode: Annotated[str | None, Form()] = None,
+        copilot_fusion_tier: Annotated[str | None, Form()] = None,
         prompt_variant: Annotated[str, Form()] = "baseline_v1",
     ) -> HTMLResponse:
         """Run and persist a provider-backed conversation off the event loop."""
@@ -477,6 +484,17 @@ def create_app(
         )
         if prompt_variant not in PROMPT_SOURCES:
             field_errors["prompt_variant"] = "Select baseline_v1, dialogue_v2, or dialogue_v3."
+        selection_mode = (copilot_selection_mode or "").strip() or None
+        fusion_tier = (copilot_fusion_tier or "").strip() or None
+        try:
+            if normalized_provider != "copilot" and (selection_mode or fusion_tier):
+                raise ValueError("Copilot selection options require the Copilot provider.")
+            resolve_model_selection(normalized_copilot_model, selection_mode=selection_mode, fusion_tier=fusion_tier)
+        except ValueError:
+            field_errors["copilot_selection_mode"] = (
+                "Choose SDK default, Fixed with a model identifier, or Fusion with no fixed model "
+                "and a Standard, High, or Max tier. Copilot options require the Copilot provider."
+            )
         if field_errors:
             return _render_page(
                 request,
@@ -488,6 +506,8 @@ def create_app(
                 turn_count=turn_count_value,
                 provider=normalized_provider,
                 copilot_model=copilot_model_value,
+                copilot_selection_mode=selection_mode or "",
+                copilot_fusion_tier=fusion_tier or "",
                 prompt_variant=prompt_variant,
                 field_errors=field_errors,
                 error_message=(
@@ -507,6 +527,8 @@ def create_app(
                     turn_count=parsed_turn_count,
                     provider=normalized_provider,
                     copilot_model=normalized_copilot_model,
+                    **({"copilot_selection_mode": selection_mode, "copilot_fusion_tier": fusion_tier}
+                       if selection_mode is not None or fusion_tier is not None else {}),
                     prompt_variant=prompt_variant,
                     seed=42,
                     output_root=resolved_output_root,
@@ -525,6 +547,8 @@ def create_app(
                 turn_count=parsed_turn_count,
                 provider=normalized_provider,
                 copilot_model=copilot_model_value,
+                copilot_selection_mode=selection_mode or "",
+                copilot_fusion_tier=fusion_tier or "",
                 prompt_variant=prompt_variant,
                 error_message=(
                     "A run with the generated identifier already exists. "
@@ -543,6 +567,8 @@ def create_app(
                 turn_count=parsed_turn_count,
                 provider=normalized_provider,
                 copilot_model=copilot_model_value,
+                copilot_selection_mode=selection_mode or "",
+                copilot_fusion_tier=fusion_tier or "",
                 prompt_variant=prompt_variant,
                 error_message=(
                     "Copilot did not finish in time. Check your connection and "
@@ -563,6 +589,8 @@ def create_app(
                 turn_count=parsed_turn_count,
                 provider=normalized_provider,
                 copilot_model=copilot_model_value,
+                copilot_selection_mode=selection_mode or "",
+                copilot_fusion_tier=fusion_tier or "",
                 prompt_variant=prompt_variant,
                 error_message=(
                     "The conversation could not be saved. Check that the "
@@ -587,6 +615,8 @@ def create_app(
                 turn_count=parsed_turn_count,
                 provider=normalized_provider,
                 copilot_model=copilot_model_value,
+                copilot_selection_mode=selection_mode or "",
+                copilot_fusion_tier=fusion_tier or "",
                 prompt_variant=prompt_variant,
                 error_message=(
                     "The local mock conversation could not be generated. "
@@ -613,6 +643,8 @@ def create_app(
                 turn_count=parsed_turn_count,
                 provider=normalized_provider,
                 copilot_model=copilot_model_value,
+                copilot_selection_mode=selection_mode or "",
+                copilot_fusion_tier=fusion_tier or "",
                 prompt_variant=prompt_variant,
                 error_message=(
                     "Copilot could not start or complete the conversation. "
@@ -630,6 +662,8 @@ def create_app(
             turn_count=parsed_turn_count,
             provider=normalized_provider,
             copilot_model=copilot_model_value,
+            copilot_selection_mode=selection_mode or "",
+            copilot_fusion_tier=fusion_tier or "",
             prompt_variant=prompt_variant,
             conversation_result=result,
         )

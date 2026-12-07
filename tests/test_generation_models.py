@@ -168,6 +168,12 @@ def test_serialization_has_expected_nested_structure() -> None:
             "request_id": "request-001",
             "latency_ms": 14.5,
             "retry_count": 1,
+            "model_selection": None,
+            "model_attribution": None,
+            "response_api_call_id": None,
+            "response_model_label": None,
+            "response_fusion": None,
+            "usage_events": None,
         },
     }
     assert result.model_dump() == expected

@@ -13,6 +13,7 @@ from multi_agent_personalities.prompt_variants import validate_prompt_variant
 from multi_agent_personalities.llm.base import LLMProvider
 from multi_agent_personalities.models.message import Message
 from multi_agent_personalities.models.persona import Persona
+from multi_agent_personalities.models.model_selection import ModelSelection
 
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -120,6 +121,7 @@ def generate_reply(
     provider: LLMProvider,
     provider_name: str,
     model_name: str | None = None,
+    model_selection: ModelSelection | None = None,
     timestamp: datetime | None = None,
     task_name: str = "agent_reply",
     prompt_variant: str = "baseline_v1",
@@ -130,6 +132,11 @@ def generate_reply(
     _require_non_empty(run_id, "run_id")
     _require_non_empty(provider_name, "provider_name")
     _require_non_empty(task_name, "task_name")
+    fusion = model_selection is not None and model_selection.mode == "fusion"
+    if model_selection is not None:
+        expected_model = model_selection.requested_model if not fusion else None
+        if provider_name != "copilot" or model_name != expected_model:
+            raise ValueError("declared model/provider must agree with selection policy")
     if turn_index < 0:
         raise ValueError("turn_index must be greater than or equal to zero")
     _validate_history(history, run_id=run_id, turn_index=turn_index)
@@ -153,6 +160,13 @@ def generate_reply(
             "declared provider does not match generation metadata provider"
         )
     reported_model = result.metadata.model
+    if fusion and result.metadata.model_selection != model_selection:
+        raise ValueError("generation selection policy does not match Fusion configuration")
+    if result.metadata.model_selection is not None and result.metadata.model_selection != model_selection:
+        # Legacy fixed callers can use a provider with an equivalent request.
+        if (model_selection is not None or result.metadata.model_selection.mode != "fixed"
+                or result.metadata.model_selection.requested_model != model_name):
+            raise ValueError("generation selection policy does not match declared configuration")
     if (
         reported_model is not None
         and model_name is not None
@@ -161,7 +175,7 @@ def generate_reply(
         raise ValueError(
             "declared model does not match generation metadata model"
         )
-    resolved_model = reported_model if reported_model is not None else model_name
+    resolved_model = reported_model if fusion or reported_model is not None else model_name
 
     return Message(
         message_id=f"{run_id}_message_{turn_index:04d}",

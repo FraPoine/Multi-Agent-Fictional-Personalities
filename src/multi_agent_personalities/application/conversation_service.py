@@ -19,6 +19,7 @@ from multi_agent_personalities.models import (
     validate_run_id,
 )
 from multi_agent_personalities.models.conversation import PersonaSource
+from multi_agent_personalities.models.model_selection import resolve_model_selection
 from multi_agent_personalities.pipeline import character_registry
 from multi_agent_personalities.simulation import (
     ConversationParticipant,
@@ -31,7 +32,7 @@ from multi_agent_personalities.simulation import (
 _PROJECT_ROOT = Path(__file__).resolve().parents[3]
 _ARTIFACT_FILENAMES = ("run.json", "messages.jsonl", "transcript.md")
 _SaveConversationRun = Callable[..., Path]
-_CopilotProviderFactory = Callable[[str | None], LLMProvider]
+_CopilotProviderFactory = Callable[..., LLMProvider]
 _SUPPORTED_PROVIDERS = ("mock", "copilot")
 _MIN_LIVE_TURNS = 2
 _MAX_LIVE_TURNS = 12
@@ -180,8 +181,8 @@ def _load_personas(
     return personas
 
 
-def _create_copilot_provider(model: str | None) -> LLMProvider:
-    return CopilotProvider(model=model)
+def _create_copilot_provider(model: str | None, **options: str) -> LLMProvider:
+    return CopilotProvider(model=model, **options)
 
 
 def run_conversation(
@@ -192,6 +193,8 @@ def run_conversation(
     prompt_variant: str = "baseline_v1",
     provider: str = "mock",
     copilot_model: str | None = None,
+    copilot_selection_mode: str | None = None,
+    copilot_fusion_tier: str | None = None,
     speaker_selector: SpeakerSelector | None = None,
     seed: int = 42,
     output_root: Path = Path("outputs"),
@@ -224,6 +227,12 @@ def run_conversation(
         raise ValueError("copilot_model must not be empty when provided")
     if provider == "mock" and copilot_model is not None:
         raise ValueError("copilot_model is only valid with provider='copilot'")
+    if provider == "mock" and (copilot_selection_mode is not None or copilot_fusion_tier is not None):
+        raise ValueError("Copilot selection options require provider='copilot'")
+    selection = resolve_model_selection(
+        copilot_model, selection_mode=copilot_selection_mode,
+        fusion_tier=copilot_fusion_tier,
+    )
     if run_id is not None:
         validate_run_id(run_id)
 
@@ -237,16 +246,20 @@ def run_conversation(
         )
     else:
         personas = _load_personas(character_slugs, resolved_project_root, provenance)
+        fusion = selection is not None and selection.mode == "fusion"
+        provider_options = ({"selection_mode": "fusion", "fusion_tier": selection.fusion_tier}
+                            if fusion else {})
         participants = [
             ConversationParticipant(
                 persona=persona,
-                provider=_copilot_provider_factory(copilot_model),
+                provider=_copilot_provider_factory("fusion" if fusion else copilot_model, **provider_options),
                 provider_name="copilot",
                 # A caller-selected model is declared configuration. Keeping
                 # it on the participant preserves generate_reply()'s check
                 # against provider-reported metadata. None leaves SDK-default
                 # model identity absent until the provider reports it.
-                model_name=copilot_model,
+                model_name=None if fusion else copilot_model,
+                model_selection=selection,
             )
             for persona in personas
         ]
@@ -266,7 +279,7 @@ def run_conversation(
         timestamp=timestamp,
     )
     if provider == "copilot":
-        run = ConversationRun.model_validate({**run.model_dump(), "persona_sources": provenance, "configured_model": copilot_model})
+        run = ConversationRun.model_validate({**run.model_dump(), "persona_sources": provenance})
     artifact_directory = _save_run(output_root=Path(output_root), run=run)
     return ConversationResult(run=run, artifact_directory=artifact_directory)
 

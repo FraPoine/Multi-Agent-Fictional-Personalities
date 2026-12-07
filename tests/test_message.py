@@ -151,6 +151,12 @@ def test_complete_generation_metadata_is_preserved_and_round_trips(
         "request_id": "request-001",
         "latency_ms": 3.5,
         "retry_count": 1,
+        "model_selection": None,
+        "model_attribution": None,
+        "response_api_call_id": None,
+        "response_model_label": None,
+        "response_fusion": None,
+        "usage_events": None,
     }
     assert json.loads(message.model_dump_json())["generation_metadata"] == (
         dumped["generation_metadata"]

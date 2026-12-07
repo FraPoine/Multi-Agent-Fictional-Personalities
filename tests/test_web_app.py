@@ -67,6 +67,55 @@ VALID_FORM_DATA = {
 }
 
 
+@pytest.mark.parametrize("tier", ["", "standard", "high", "max"])
+def test_fusion_web_form_runs_with_no_fixed_model(web_client, monkeypatch, tier):
+    from tests.test_fusion_conversation import MODELS, offline_factory
+    from multi_agent_personalities.models.model_selection import ModelSelection
+
+    client, output_root = web_client
+    service = web_module.run_conversation
+    selection = ModelSelection(mode="fusion", requested_model="fusion", fusion_tier=tier or "standard")
+    factory, calls, _ = offline_factory(MODELS, selection=selection)
+
+    def offline(**kwargs):
+        return service(**kwargs, _copilot_provider_factory=factory)
+
+    monkeypatch.setattr(web_module, "run_conversation", offline)
+    response = client.post("/conversations", data={
+        **VALID_FORM_DATA, "turn_count": "4", "provider": "copilot",
+        "copilot_selection_mode": "fusion", "copilot_fusion_tier": tier,
+    })
+    assert_html_response(response, 200)
+    assert len(calls) == 4
+    assert 'value="fusion" selected' in response.text
+    assert "Reported model: gpt-6-luna" in response.text
+    assert "Reported model: mai-code-2-flash" in response.text
+    assert "Reported model: unknown" in response.text
+    assert "unattributed turns: 1" in response.text
+    assert len(list((output_root / "conversations" / "runs").iterdir())) == 1
+
+
+@pytest.mark.parametrize("extra", [
+    {"provider": "mock", "copilot_selection_mode": "fusion"},
+    {"copilot_selection_mode": "fixed"},
+    {"copilot_selection_mode": "fusion", "copilot_model": "fixed-model"},
+    {"copilot_selection_mode": "fusion", "copilot_fusion_tier": "invalid"},
+    {"copilot_selection_mode": "invalid"},
+    {"copilot_fusion_tier": "high"},
+])
+def test_invalid_web_policy_fails_before_service(web_client, monkeypatch, extra):
+    client, output_root = web_client
+
+    def forbidden(**kwargs):
+        raise AssertionError("service must not run")
+
+    monkeypatch.setattr(web_module, "run_conversation", forbidden)
+    response = client.post("/conversations", data={**VALID_FORM_DATA, "provider": "copilot", **extra})
+    assert_html_response(response, 400)
+    assert "Choose SDK default" in response.text
+    assert not (output_root / "conversations").exists()
+
+
 @pytest.fixture(autouse=True)
 def reject_network(monkeypatch: pytest.MonkeyPatch) -> None:
     """Fail immediately if conversation execution attempts a network call."""
