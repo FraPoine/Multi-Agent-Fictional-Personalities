@@ -110,11 +110,11 @@ def _anonymize(text, run, speaker):
         return None, "self_identification", 0
     if METADATA.search(text) or any(value and value in text for value in (run.run_id, *(m.message_id for m in run.messages), *(p.path for p in run.persona_sources))):
         return None, "source_metadata", 0
-    # Only an initial direct address is masked: other name uses may carry
-    # substantive facts and cannot be changed safely without interpretation.
-    masked, count = re.subn(r"^(?:\s*)(?:dear\s+)?(?:sherlock(?:\s+holmes)?|holmes|hercule(?:\s+poirot)?|poirot|(?:professor\s+)?(?:hershel\s+)?layton|hershel)(?=\s*,)", "[name]", text.strip(), count=1, flags=re.I)
-    if ALIASES.search(masked):
+    # A source placeholder has an unknown referent and cannot be distinguished
+    # from a mask in the review artifacts.
+    if re.search(r"\[name\]", text, re.I):
         return None, "unsafe_name_reference", 0
+    masked, count = ALIASES.subn("[name]", text)
     return masked, None, count
 
 

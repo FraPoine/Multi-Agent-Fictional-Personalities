@@ -6,7 +6,7 @@ import pytest
 import yaml
 
 from multi_agent_personalities.artifacts import save_conversation_run
-from multi_agent_personalities.evaluation.benchmark import IDS, prepare_three_persona_benchmark
+from multi_agent_personalities.evaluation.benchmark import IDS, _anonymize, prepare_three_persona_benchmark
 from multi_agent_personalities.evaluation.config import load_three_persona_benchmark_config
 from multi_agent_personalities.models import ConversationRun, Message
 from multi_agent_personalities.models.conversation import PersonaSource
@@ -111,6 +111,54 @@ def test_mask_and_fallback(sources):
     assert trial['display_text'].startswith('[name]')
     review = json.loads((target / 'leakage_review.json').read_text())
     assert any(d.get('reason') == 'self_identification' for d in review['decisions'])
+
+
+@pytest.mark.parametrize(('text', 'expected', 'count'), [
+    ('Holmes is right to keep the verdict open.', '[name] is right to keep the verdict open.', 1),
+    ('Precisely, Holmes—the original must be examined first.', 'Precisely, [name]—the original must be examined first.', 1),
+    ('Sherlock Holmes and Professor Hershel Layton agree with Holmes.', '[name] and [name] agree with [name].', 3),
+    ('  Sherlock, ask Hershel.  ', '  [name], ask [name].  ', 2),
+    ('The little grey cells demand patience, mon ami.', 'The little grey cells demand patience, mon ami.', 0),
+])
+def test_participant_references_are_masked(sources, text, expected, count):
+    assert _anonymize(text, sources[2][0], IDS['poirot']) == (expected, None, count)
+
+
+@pytest.mark.parametrize(('text', 'reason'), [
+    ('I am Hercule Poirot.', 'self_identification'),
+    ('Poirot would consider this carefully.', 'self_identification'),
+    ('I am Sherlock Holmes.', 'self_identification'),
+    ('[name] has already considered this.', 'unsafe_name_reference'),
+    ('source_run_id is private.', 'source_metadata'),
+])
+def test_unsafe_references_are_rejected(sources, text, reason):
+    assert _anonymize(text, sources[2][0], IDS['poirot']) == (None, reason, 0)
+
+
+def test_multiple_masks_match_public_answer_and_review(sources):
+    from multi_agent_personalities.evaluation.benchmark_human import _validate_review_artifacts
+    root, _, runs = sources
+    run = runs[0]
+    messages = list(run.messages)
+    index = next(i for i in range(3, 6) if messages[i].speaker_character_id == IDS['poirot'])
+    original = 'Holmes is right; precisely, Professor Layton—consider Sherlock Holmes.'
+    messages[index] = messages[index].model_copy(update={'text': original})
+    replace_run(root, run.model_copy(update={'messages': tuple(messages)}))
+    target = prepare(sources)
+    answer = next(a for a in read_jsonl(target / 'answer_key.jsonl') if a['source_message_id'] == messages[index].message_id)
+    public = next(t for t in read_jsonl(target / 'trials_public.jsonl') if t['trial_id'] == answer['trial_id'])
+    review = json.loads((target / 'leakage_review.json').read_text())
+    decision = next(d for d in review['decisions'] if d.get('trial_id') == answer['trial_id'])
+    assert answer['original_text'] == original and answer['mask_count'] == decision['mask_count'] == 3
+    assert public['display_text'] == '[name] is right; precisely, [name]—consider [name].'
+    assert review['manual_review_required'] is True
+    _validate_review_artifacts(target)
+    assert not (target / 'review_approval.json').exists()
+
+
+def test_other_speaker_can_mask_poirot_aliases(sources):
+    text = 'Hercule Poirot and Poirot both considered it.'
+    assert _anonymize(text, sources[2][0], IDS['sherlock']) == ('[name] and [name] both considered it.', None, 2)
 
 
 def test_duplicate_sources_rejected(sources):
@@ -337,7 +385,7 @@ def test_order_enforced_under_lock(sources):
     assert (target / 'responses.jsonl').read_bytes() == before
 
 
-@pytest.mark.parametrize('mutation', ['answer_missing', 'answer_duplicate', 'answer_character', 'answer_scenario', 'answer_ref', 'manifest_model', 'manifest_source', 'manifest_hash', 'review_missing', 'review_mask', 'review_contradiction', 'public_metadata', 'public_blank'])
+@pytest.mark.parametrize('mutation', ['answer_missing', 'answer_duplicate', 'answer_character', 'answer_scenario', 'answer_ref', 'manifest_model', 'manifest_source', 'manifest_hash', 'review_missing', 'review_mask', 'matching_wrong_masks', 'review_contradiction', 'public_metadata', 'public_blank'])
 def test_review_rejects_inconsistent_artifacts(sources, mutation):
     from multi_agent_personalities.evaluation.benchmark_human import approve_review
     target = prepare(sources)
@@ -359,6 +407,10 @@ def test_review_rejects_inconsistent_artifacts(sources, mutation):
     elif mutation == 'manifest_hash': manifest['personas']['layton']['sha256'] = '0' * 64
     elif mutation == 'review_missing': review['decisions'].pop()
     elif mutation == 'review_mask': review['decisions'][0]['mask_count'] += 1
+    elif mutation == 'matching_wrong_masks':
+        decision = review['decisions'][0]
+        decision['mask_count'] += 1
+        next(a for a in answers if a['trial_id'] == decision['trial_id'])['mask_count'] += 1
     elif mutation == 'review_contradiction':
         selected = review['decisions'][0]
         review['decisions'].append({'scenario_id': selected['scenario_id'], 'run_id': selected['run_id'], 'message_id': selected['message_id'], 'decision': 'excluded', 'reason': 'duplicate_text'})

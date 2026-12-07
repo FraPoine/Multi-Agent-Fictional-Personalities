@@ -108,6 +108,8 @@ def _validate_review_artifacts(directory):
             ref = (answer['source_run_id'], answer['source_message_id'])
             if ref in refs or type(answer['turn_index']) is not int or not 0 <= answer['turn_index'] < 6 or type(answer['mask_count']) is not int or answer['mask_count'] < 0 or not isinstance(answer['original_text'], str) or not answer['original_text'].strip():
                 raise ValueError('invalid or duplicate answer provenance')
+            if trials[tid].display_text.count('[name]') != answer['mask_count']:
+                raise ValueError('public mask count does not match answer')
             if character != IDS[scenario_config[scenario].speaker_order[answer['turn_index'] % 3]]:
                 raise ValueError('answer character does not match source turn')
             refs.add(ref)
