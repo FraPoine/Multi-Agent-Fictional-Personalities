@@ -1008,3 +1008,13 @@ Analysis results
 - Config hashes must be recorded in runs.
 - Generated data should be traceable back to the run that created it.
 - Any change to schema should be documented in this file.
+
+## Distributed initial information (standalone Task 1)
+
+The immutable `Scenario`, `ScenarioEvidence`, `ScenarioHypothesis`,
+`InformationAllocation`, `ParticipantAssignment`, `InformationCondition` and
+`ParticipantInformation` schemas are defined in `models/scenario.py`.
+Evaluation-only `ScenarioGroundTruth` is loaded separately and never appears in
+the runtime scenario or participant view. See
+[Distributed information scenarios](distributed_information_scenarios.md) for
+fields, ownership invariants, manual consistency reviews and limitations.

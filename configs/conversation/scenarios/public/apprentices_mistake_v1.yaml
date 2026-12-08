@@ -1,0 +1,56 @@
+scenario_id: apprentices_mistake
+version: 1
+title: The Apprentice's Mistake
+public_background: >-
+  At the Bellweather conservation workshop, apprentice Rowan cracked an important
+  historical ceramic dial while drying it in cabinet H2. The dial can be repaired
+  but has lost original material. The supervisor proposes dismissing Rowan.
+objective: >-
+  Identify the best-supported causal explanation, distinguish causal contribution
+  from negligence and supervision, and recommend fair treatment and practical safeguards.
+hypotheses:
+  - hypothesis_id: deliberate_overheating
+    explanation: Rowan knowingly chose an excessive temperature despite clear safe instructions.
+  - hypothesis_id: equipment_alone
+    explanation: An unforeseeable equipment defect caused damage despite adequate instructions and supervision.
+  - hypothesis_id: combined_failure
+    explanation: Ambiguous instructions and a known equipment problem combined with inadequate supervision.
+public_evidence:
+  - evidence_id: public_damage
+    content: >-
+      Observed: the dial was intact in a 10:00 intake photograph and cracked when
+      Rowan removed it from H2 at 10:25. The material sheet specifies a maximum
+      drying temperature of 35 C. No one witnessed the temperature throughout drying.
+    source: Intake photographs, material sheet and removal record
+  - evidence_id: supervisor_testimony
+    content: >-
+      Testimony: supervisor Vale says 'I told Rowan to use low heat; everyone knows
+      that means the blue mark.' Rowan says 'I followed the card and the display.'
+      Neither statement alone establishes the control setting or actual temperature.
+    source: Separate same-day staff interviews
+distributable_evidence:
+  - evidence_id: package_a
+    content: >-
+      Observed: the task card signed by Vale reads 'Dry in H2 at low setting for
+      twenty minutes; check display.' It gives no numeric limit or blue-mark
+      instruction. Rowan's training checklist covers the newer H3, whose LOW preset
+      is 30 C, but not H2. H2 has an unlabelled blue mark and a numeric dial.
+    source: Task card, training checklist and control-panel inspection
+  - evidence_id: package_b
+    content: >-
+      Observed: H2's retained controller log records a 30 C setpoint from 10:03 to
+      10:23 with no setting changes. Its display channel stayed at 30 C. A separate
+      calibrated safety logger recorded 58 C near the dial. After the incident,
+      testing reproduced a sticking heater relay and a display sensor stuck at 30 C.
+      The materials specialist reports that this thermal exposure can cause the
+      observed cracking, although no destructive material test was performed.
+    source: Controller log, independent logger, equipment test and specialist report
+  - evidence_id: package_c
+    content: >-
+      Observed: Thursday's maintenance ticket warned Vale that H2 intermittently
+      overheated while displaying 30 C, and required isolation pending repair.
+      Vale acknowledged the ticket, but no isolation tag or repair record exists.
+      The supervision rota assigns Vale to check Rowan's first H2 run; Vale was
+      attending a delivery and no substitute check is recorded. Testimony: Rowan
+      says the maintenance ticket was never shown to them.
+    source: Acknowledged maintenance ticket, isolation register, rota and Rowan interview

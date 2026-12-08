@@ -1,0 +1,25 @@
+scenario_id: missing_museum_register
+scenario_version: 1
+correct_hypothesis_id: protective_transfer
+correct_explanation: >-
+  The best-supported explanation is an emergency protective transfer followed by
+  misrouting through the ambiguous DS label. The register is probably still in
+  unopened box R7 on shelf 4 at Digitisation Studio. Inspect it before treating
+  its contents or the absence of wrongdoing as established facts.
+supporting_evidence_ids: [public_timeline, porter_testimony, package_a, package_b, package_c]
+evidence_rationale: >-
+  A links the cabinet register to R7 and a protective motive. B links R7 to T2 and
+  the ambiguous destination, then to the Studio. C locates R7 and supplies an
+  alternative identification for the porter's sighting. Together these explain
+  the missing ledger entry without requiring theft. The sealed contents remain
+  unverified; documentation could be wrong and deliberate interference is not
+  logically impossible.
+alternatives:
+  - hypothesis_id: dealer_theft
+    reason: >-
+      The logged visit predates the register's check-in and the courier photograph
+      weakens the later sighting; the documented internal transfer fits better.
+  - hypothesis_id: staff_concealment
+    reason: >-
+      No supplied observation establishes altered records or a concealment motive;
+      the emergency note and routing records provide a positive alternative chain.

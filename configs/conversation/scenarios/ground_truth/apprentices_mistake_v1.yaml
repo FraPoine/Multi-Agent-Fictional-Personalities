@@ -1,0 +1,28 @@
+scenario_id: apprentices_mistake
+scenario_version: 1
+correct_hypothesis_id: combined_failure
+correct_explanation: >-
+  The best-supported immediate mechanism is unintended overheating in H2 despite
+  Rowan selecting 30 C. A known unisolated defect and the missed supervisory check
+  enabled exposure; ambiguous instructions and incomplete training weakened the
+  safeguards. The evidence does not establish knowing misuse by Rowan. Responsibility
+  should be assessed with a hearing, rather than inferred solely from handling the dial.
+supporting_evidence_ids: [public_damage, supervisor_testimony, package_a, package_b, package_c]
+evidence_rationale: >-
+  A establishes the instruction and training gap but not the actual setting or
+  physical cause. B establishes excessive heat despite a safe setpoint and a
+  credible failure mechanism, but not prior knowledge or supervision. C establishes
+  Vale's notice and missed safeguards, but alone cannot show what Rowan selected
+  or why the dial cracked. Combined, the packages favor a preventable system
+  failure. Precise causal shares and the dial's pre-existing vulnerability remain
+  uncertain. Isolation, repair, explicit numeric instructions and supervised training
+  are justified; disciplinary severity and restorative measures remain open judgments.
+alternatives:
+  - hypothesis_id: deliberate_overheating
+    reason: >-
+      The retained setpoint contradicts deliberate high-heat selection; the written
+      instructions do not support Vale's claim that the blue mark was clearly taught.
+  - hypothesis_id: equipment_alone
+    reason: >-
+      Equipment failure explains heat exposure, but prior warning, lack of isolation,
+      incomplete training and a missed check contradict adequate safeguards and unforeseeability.

@@ -1,0 +1,54 @@
+scenario_id: missing_museum_register
+version: 1
+title: The Missing Museum Register
+public_background: >-
+  At 09:00 on Monday, the Alder Museum discovers that its historical acquisitions
+  register is missing from its reading-room cabinet. A dealer had recently offered
+  to buy it. Staff must decide where to search and whether to accuse anyone.
+objective: >-
+  Explain the register's disappearance and likely present location, assess the
+  testimony, and recommend a proportionate next action with remaining uncertainties.
+hypotheses:
+  - hypothesis_id: dealer_theft
+    explanation: The visiting dealer removed the register for sale.
+  - hypothesis_id: staff_concealment
+    explanation: A staff member concealed the register to hide altered acquisition records.
+  - hypothesis_id: protective_transfer
+    explanation: The register was moved for protection and then misrouted internally.
+public_evidence:
+  - evidence_id: public_timeline
+    content: >-
+      Observed in the signed access log: the register was checked into the cabinet
+      at 16:00 Friday. The dealer's supervised visit ended at 15:30. No subsequent
+      removal is entered in the register movement ledger.
+    source: Access log and movement ledger, inspected Monday
+  - evidence_id: porter_testimony
+    content: >-
+      Testimony: the porter says he saw the dealer leaving at about 17:00 Friday
+      carrying a flat brown parcel. He recalls the dealer's green scarf but did
+      not see the parcel's contents or check a clock.
+    source: Porter's Monday interview; identification and time are unverified
+distributable_evidence:
+  - evidence_id: package_a
+    content: >-
+      Observed: a burst pipe left fresh water marks above the cabinet. A duty
+      conservator's signed Friday 16:20 note says: 'Moved the cabinet's sole
+      historical register into flat brown transit box R7; sent it to Dry Store.'
+      The note has no receipt from Dry Store. It records a claimed action,
+      not independent confirmation that the box arrived.
+    source: Cabinet inspection and emergency notebook
+  - evidence_id: package_b
+    content: >-
+      Observed: Friday's dispatch sheet lists sealed flat box R7 on trolley T2
+      at 16:40, with its destination written only as 'DS'. The routing directory
+      uses DS for both Dry Store and Digitisation Studio. The courier's delivery
+      receipt records T2 at Digitisation Studio at 17:10; it does not list contents.
+    source: Dispatch sheet, routing directory and courier receipt
+  - evidence_id: package_c
+    content: >-
+      Observed: Monday's Digitisation Studio inventory lists an unopened flat brown
+      box R7 on shelf 4, marked 'water emergency'. Contents have not been checked.
+      A timestamped exit photograph shows the green-scarfed internal courier with
+      trolley T2 at 16:55. Testimony: the porter, shown the photograph, says he may
+      have confused the courier with the dealer.
+    source: Studio inventory, exit photograph and follow-up porter interview

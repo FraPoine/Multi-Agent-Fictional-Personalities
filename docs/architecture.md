@@ -1362,3 +1362,13 @@ all mutation forms while routes independently reject stale direct POSTs.
 `dialogue_v3` uses the same composition and history handling as V2, with its own
 policy and turn templates. Its persona-first selective attention and behavioral
 characterization are experimental hypotheses, not validated improvements.
+
+## Distributed information scenario foundation
+
+`scenario_information.py` independently loads answer-key-free YAML definitions,
+validates explicit or cyclic evidence allocations, and projects immutable initial
+participant views for shared/distributed conditions. Evaluation-only answer keys
+have a separate loader in `evaluation/scenario_ground_truth.py`. The conversation
+engine, prompts, investigation system and historical benchmarks do not use this
+layer yet. See [the scenario design](distributed_information_scenarios.md) for
+boundary guarantees and intended Task 2 integration.
