@@ -99,3 +99,24 @@ function initializeModelSelection() {
 }
 
 initializeModelSelection();
+
+function initializeScenarioSelection() {
+    const scenario = document.querySelector("#scenario-id");
+    const topic = document.querySelector("#topic");
+    const mode = document.querySelector("#information-mode");
+    const rotation = document.querySelector("#evidence-rotation");
+    if (!scenario || !topic || !mode || !rotation) return;
+    const update = () => {
+        const selected = scenario.value !== "";
+        topic.disabled = selected;
+        mode.disabled = !selected;
+        rotation.disabled = !selected;
+        document.querySelectorAll("[data-scenario-background-for]").forEach((item) => {
+            item.hidden = item.dataset.scenarioBackgroundFor !== scenario.value;
+        });
+    };
+    scenario.addEventListener("change", update);
+    update();
+}
+
+initializeScenarioSelection();

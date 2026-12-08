@@ -593,3 +593,15 @@ pipeline remains unimplemented and unverified.
 ### Three-persona development benchmark
 
 Import six provenance-complete Copilot runs, inspect and approve the leakage review, collect local blind ratings, and generate descriptive analysis using the commands in the [benchmark protocol](docs/benchmark_three_personas_v1.md). No genuine ratings or model outputs are included.
+
+## Shared and distributed scenario conversations
+
+Conversations support the two authored scenarios alongside free-topic runs.
+Select exactly three characters, a scenario, shared or distributed initial
+information, and an evidence rotation. CLI discovery uses
+`PYTHONPATH=src .venv/bin/python scripts/run_conversation.py --list-scenarios`.
+The Conversations web form offers the same choices with English or derived
+Italian output. Full evidence/allocation snapshots in `run.json` are operator-only;
+shared transcripts and translation requests contain public conversation content.
+See [runtime integration](docs/distributed_information_integration.md) for the API,
+artifact boundaries and exact Copilot Fusion Standard smoke-test commands.

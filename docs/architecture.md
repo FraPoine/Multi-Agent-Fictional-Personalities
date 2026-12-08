@@ -1379,3 +1379,14 @@ context and sharing policy after the existing dialogue prompt and rejects
 participant identity mismatches before generation. The engine is unchanged;
 production selection and separate extension provenance remain Task 3 work.
 See [Agent knowledge isolation](distributed_information_runtime.md).
+
+Task 3 integrates the standard conversation path with optional scenario selection.
+The application resolves a runtime-only catalogue entry, derives its public topic,
+and allocates evidence by resolved Persona IDs. `simulate_chat()` snapshots prompt
+sources, selects each speaker, projects that speaker's authorized information and
+invokes the standard single-reply generator. Immutable scenario and prompt-source
+snapshots persist inside operator-only `run.json`; public transcripts and Italian
+translation requests exclude undisclosed evidence. Custom generators cannot be
+combined with scenarios. CLI and Conversations web delivery use the same service;
+the investigation workflow is unchanged. See
+[Runtime integration and smoke tests](distributed_information_integration.md).

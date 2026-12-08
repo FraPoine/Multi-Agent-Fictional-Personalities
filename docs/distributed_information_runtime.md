@@ -155,3 +155,10 @@ engine change. Golden final-prompt hashes were captured from Task 1 checkpoint
 wrong-context rejection, one generation call per reply, fixed/Fusion metadata,
 unknown Fusion attribution, deterministic file-backed mocks, and independent
 fingerprint sensitivity. No live LLM calls are needed.
+
+## Task 3 production integration
+
+The standard engine, service, CLI and Conversations web interface now resolve
+participant views per turn and persist independent scenario/extension provenance.
+See [Runtime integration](distributed_information_integration.md) for the final
+API, captured-source rendering, artifact boundaries and live smoke-test commands.

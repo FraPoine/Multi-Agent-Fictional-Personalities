@@ -13,7 +13,10 @@ from pydantic import (
     model_validator,
 )
 
-from multi_agent_personalities.prompt_variants import PromptVariant
+from multi_agent_personalities.prompt_variants import PromptVariant, PROMPT_SOURCES
+from multi_agent_personalities.models.scenario_run import ScenarioProvenance, source_sha256
+from multi_agent_personalities.scenario_prompt_sources import _sources
+from multi_agent_personalities.scenario_execution import scenario_topic
 from multi_agent_personalities.models.message import Message
 from multi_agent_personalities.models.model_selection import ModelSelection
 
@@ -57,6 +60,7 @@ class ConversationRun(BaseModel):
     model_selection: ModelSelection | None = None
     observed_models: tuple[NonEmptyStr, ...] | None = None
     unattributed_turn_count: Annotated[int, Field(strict=True, ge=0)] | None = None
+    scenario_provenance: ScenarioProvenance | None = None
 
     @field_validator("character_ids")
     @classmethod
@@ -92,6 +96,22 @@ class ConversationRun(BaseModel):
             raise ValueError(
                 "prompt variant and template hash must be supplied together"
             )
+        if self.scenario_provenance is not None:
+            provenance = self.scenario_provenance
+            if self.prompt_variant is None:
+                raise ValueError("scenario runs require dialogue prompt provenance")
+            expected_paths = PROMPT_SOURCES[self.prompt_variant] + _sources(
+                provenance.scenario_context_version, provenance.information_policy_version,
+            )
+            if tuple(s.path for s in provenance.prompt_sources) != expected_paths:
+                raise ValueError("scenario prompt snapshot must match the selected sources")
+            count = len(PROMPT_SOURCES[self.prompt_variant])
+            if source_sha256(provenance.prompt_sources[:count]) != self.prompt_template_sha256:
+                raise ValueError("dialogue fingerprint must match snapshot")
+            if provenance.participant_ids != self.character_ids:
+                raise ValueError("scenario participant order must match the run")
+            if self.topic != scenario_topic(provenance.scenario_snapshot):
+                raise ValueError("scenario run topic must match its public snapshot")
         if self.persona_sources is not None:
             if tuple(item.character_id for item in self.persona_sources) != self.character_ids:
                 raise ValueError("persona sources must match participant order")

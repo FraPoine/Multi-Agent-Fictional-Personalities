@@ -69,16 +69,18 @@ def _build_reply_prompt(
     topic: str,
     history: Sequence[Message],
     prompt_variant: str = "baseline_v1",
+    _prompt_directory: Path | None = None,
 ) -> str:
     """Resolve the versioned reply prompt using existing persona rendering."""
     validate_prompt_variant(prompt_variant)
+    directory = _PROMPT_DIRECTORY if _prompt_directory is None else _prompt_directory
     if prompt_variant in ("dialogue_v2", "dialogue_v3"):
-        identity = build_system_prompt(persona, _PROMPT_DIRECTORY).strip()
+        identity = build_system_prompt(persona, directory).strip()
         policy = (
-            _PROMPT_DIRECTORY / f"conversation/dialogue_policy_{prompt_variant[-2:]}.md"
+            directory / f"conversation/dialogue_policy_{prompt_variant[-2:]}.md"
         ).read_text(encoding="utf-8").strip()
         source = (
-            _PROMPT_DIRECTORY / f"conversation/dialogue_turn_{prompt_variant[-2:]}.md"
+            directory / f"conversation/dialogue_turn_{prompt_variant[-2:]}.md"
         ).read_text(encoding="utf-8")
         # Only repository-owned source is compiled. Runtime content is data,
         # so braces and template syntax in topic/history stay literal.
@@ -89,16 +91,17 @@ def _build_reply_prompt(
         sections = ("## Persona profile\n\n" + identity, policy, turn)
         return "\n\n".join(sections) + "\n"
 
-    if not _REPLY_PROMPT_PATH.is_file():
+    reply_path = _REPLY_PROMPT_PATH if _prompt_directory is None else directory / "agent_reply.md"
+    if not reply_path.is_file():
         raise FileNotFoundError(
-            f"Agent reply prompt file not found: {_REPLY_PROMPT_PATH}"
+            f"Agent reply prompt file not found: {reply_path}"
         )
 
-    template = _REPLY_PROMPT_PATH.read_text(encoding="utf-8")
+    template = reply_path.read_text(encoding="utf-8")
     replacements = {
         "{persona_profile}": build_system_prompt(
             persona,
-            _PROMPT_DIRECTORY,
+            directory,
         ).strip(),
         "{topic}": topic,
         "{conversation_history}": _format_history(history),
@@ -128,6 +131,7 @@ def generate_reply(
     task_name: str = "agent_reply",
     prompt_variant: str = "baseline_v1",
     scenario_context: ParticipantInformation | None = None,
+    _prompt_directory: Path | None = None,
 ) -> Message:
     """Generate exactly one message for a caller-selected persona and turn."""
     validate_prompt_variant(prompt_variant)
@@ -153,12 +157,14 @@ def generate_reply(
         topic=topic,
         history=history,
         prompt_variant=prompt_variant,
+        _prompt_directory=_prompt_directory,
     )
     if scenario_context is not None:
         # Render separately after the historical prompt is complete. Scenario
         # data cannot become placeholders in any dialogue template.
         extension = render_scenario_context(
             scenario_context, participant_id=persona.character_id,
+            **({"template_directory": _prompt_directory} if _prompt_directory is not None else {}),
         )
         resolved_prompt += "\n" + extension
     result = provider.generate(

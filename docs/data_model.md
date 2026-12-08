@@ -1018,3 +1018,16 @@ Evaluation-only `ScenarioGroundTruth` is loaded separately and never appears in
 the runtime scenario or participant view. See
 [Distributed information scenarios](distributed_information_scenarios.md) for
 fields, ownership invariants, manual consistency reviews and limitations.
+
+### Scenario run provenance (Task 3)
+
+`ConversationRun.scenario_provenance: ScenarioProvenance | None` defaults to absent
+for historical/free-topic runs. The frozen provenance stores scenario ID/version,
+canonical content SHA-256, full validated scenario snapshot, information mode,
+rotation, ordered participants, complete allocation, independent context/policy
+versions and context SHA-256, and ordered `PromptSource(path, content)` snapshots.
+Validators check snapshot fingerprints, allocation coverage and rotation,
+participant order, public topic, source manifests and the separate dialogue hash.
+This is operator-only provenance in atomic `run.json`, not agent or translation
+context. No ground truth is included. See
+[Runtime integration](distributed_information_integration.md).

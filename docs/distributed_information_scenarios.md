@@ -188,3 +188,7 @@ regression tests provide backward-compatibility coverage without live LLM calls.
 The optional participant-view runtime boundary is now implemented separately;
 see [Agent knowledge isolation](distributed_information_runtime.md). Production
 scenario selection, orchestration and persistence remain deferred to Task 3.
+
+Task 3 now provides [production runtime integration](distributed_information_integration.md)
+with scenario selection, per-turn projection, source snapshots, CLI/web delivery
+and derived Italian presentation.

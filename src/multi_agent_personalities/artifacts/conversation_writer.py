@@ -10,6 +10,19 @@ from multi_agent_personalities.models.conversation import ConversationRun
 from multi_agent_personalities.models.identifiers import validate_run_id
 
 
+def scenario_transcript_metadata(run: ConversationRun) -> list[str]:
+    """Safe display metadata only; never render the operator evidence snapshot."""
+    provenance = run.scenario_provenance
+    if provenance is None:
+        return []
+    return [
+        f"**Scenario:** {provenance.scenario_snapshot.title}  ",
+        f"**Scenario version:** {provenance.scenario_version}  ",
+        f"**Information mode:** {provenance.information_mode}  ",
+        f"**Evidence rotation:** {provenance.evidence_rotation}  ",
+    ]
+
+
 def _render_transcript(run: ConversationRun) -> str:
     """Render a stable human-readable view without changing message content."""
     metadata = [
@@ -45,6 +58,7 @@ def _render_transcript(run: ConversationRun) -> str:
     )
 
     sections = metadata
+    sections.extend(scenario_transcript_metadata(run))
     for message in run.messages:
         sections.extend(
             [

@@ -11,6 +11,8 @@ from typing import Literal
 from pydantic import ValidationError
 
 from multi_agent_personalities.prompt_variants import validate_prompt_variant
+from multi_agent_personalities.scenario_execution import ScenarioSelection, resolve_scenario
+from multi_agent_personalities.scenario_information import cyclic_allocation
 from multi_agent_personalities.artifacts import save_conversation_run
 from multi_agent_personalities.llm import MockProvider
 from multi_agent_personalities.llm.base import LLMProvider
@@ -220,7 +222,10 @@ def _create_copilot_provider(model: str | None, **options: str) -> LLMProvider:
 def run_conversation(
     *,
     character_slugs: Sequence[str],
-    topic: str,
+    topic: str | None = None,
+    scenario_id: str | None = None,
+    information_mode: str | None = None,
+    evidence_rotation: int = 0,
     turn_count: int,
     prompt_variant: str = "baseline_v1",
     provider: str = "mock",
@@ -246,8 +251,14 @@ def run_conversation(
         raise ValueError(
             f"unsupported provider: {provider!r}. Supported: {supported}"
         )
-    if not isinstance(topic, str) or not topic.strip():
-        raise ValueError("topic must not be empty")
+    selection_config = ScenarioSelection(
+        scenario_id=scenario_id, information_mode=information_mode, evidence_rotation=evidence_rotation,
+    )
+    resolved_project_root = _PROJECT_ROOT if project_root is None else Path(project_root)
+    scenario, topic = resolve_scenario(
+        selection_config, project_root=resolved_project_root,
+        participant_count=len(character_slugs) if isinstance(character_slugs, Sequence) else 0, topic=topic,
+    )
     if isinstance(turn_count, bool) or not isinstance(turn_count, int):
         raise ValueError("turn_count must be an integer")
     if provider == "copilot" and not (
@@ -271,9 +282,6 @@ def run_conversation(
     if run_id is not None:
         validate_run_id(run_id)
 
-    resolved_project_root = (
-        _PROJECT_ROOT if project_root is None else Path(project_root)
-    )
     provenance: list[PersonaSource] = []
     if provider == "mock":
         participants = _load_mock_participants(
@@ -312,6 +320,10 @@ def run_conversation(
         seed=seed,
         run_id=run_id,
         timestamp=timestamp,
+        **({"scenario": scenario,
+            "allocation": cyclic_allocation(scenario, tuple(p.character_id for p in participants), rotation=evidence_rotation),
+            "information_mode": selection_config.information_mode or "shared",
+            "evidence_rotation": evidence_rotation} if scenario is not None else {}),
     )
     if provider == "copilot":
         run = ConversationRun.model_validate({**run.model_dump(), "persona_sources": provenance})
@@ -326,7 +338,10 @@ def run_conversation(
 def run_mock_conversation(
     *,
     character_slugs: Sequence[str],
-    topic: str,
+    topic: str | None = None,
+    scenario_id: str | None = None,
+    information_mode: str | None = None,
+    evidence_rotation: int = 0,
     turn_count: int,
     prompt_variant: str = "baseline_v1",
     output_language: Literal["en", "it"] = "en",
@@ -340,41 +355,13 @@ def run_mock_conversation(
     _translation_provider: LLMProvider | None = None,
 ) -> ConversationResult:
     """Run and persist one deterministic local mock conversation."""
-    validate_prompt_variant(prompt_variant)
-    validate_output_language(output_language)
-    if not isinstance(topic, str) or not topic.strip():
-        raise ValueError("topic must not be empty")
     if isinstance(turn_count, bool) or not isinstance(turn_count, int):
         raise ValueError("turn_count must be a positive integer")
-    if turn_count <= 0:
-        raise ValueError("turn_count must be greater than zero")
-    if run_id is not None:
-        validate_run_id(run_id)
-
-    resolved_project_root = (
-        _PROJECT_ROOT if project_root is None else Path(project_root)
-    )
-    participants = _load_mock_participants(
-        character_slugs,
-        resolved_project_root,
-    )
-    resolved_selector = (
-        RoundRobinSelector()
-        if speaker_selector is None
-        else speaker_selector
-    )
-    run = simulate_chat(
-        participants=participants,
-        prompt_variant=prompt_variant,
-        speaker_selector=resolved_selector,
-        topic=topic,
-        turn_count=turn_count,
-        seed=seed,
-        run_id=run_id,
-        timestamp=timestamp,
-    )
-    artifact_directory = _save_run(output_root=Path(output_root), run=run)
-    return _present_conversation(
-        run=run, directory=artifact_directory, output_root=Path(output_root),
-        output_language=output_language, provider=_translation_provider,
+    return run_conversation(
+        character_slugs=character_slugs, topic=topic, scenario_id=scenario_id,
+        information_mode=information_mode, evidence_rotation=evidence_rotation,
+        turn_count=turn_count, prompt_variant=prompt_variant, provider="mock",
+        output_language=output_language, speaker_selector=speaker_selector, seed=seed,
+        output_root=output_root, project_root=project_root, run_id=run_id,
+        timestamp=timestamp, _save_run=_save_run, _translation_provider=_translation_provider,
     )

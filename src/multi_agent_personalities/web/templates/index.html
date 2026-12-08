@@ -95,11 +95,35 @@
                 <div class="section-rule" aria-hidden="true"></div>
 
                 <div class="form-group">
+                    <label class="field-label" for="scenario-id">Conversation type</label>
+                    <select class="form-control" id="scenario-id" name="scenario_id">
+                        <option value=""{% if not scenario_id_value %} selected{% endif %}>Free-topic conversation</option>
+                        {% for scenario in scenario_choices %}
+                        <option value="{{ scenario.scenario_id }}"{% if scenario_id_value == scenario.scenario_id %} selected{% endif %}>{{ scenario.title }} (v{{ scenario.version }})</option>
+                        {% endfor %}
+                    </select>
+                    <p class="field-note">Predefined scenarios require exactly three characters.</p>
+                    {% for scenario in scenario_choices %}
+                    <p data-scenario-background-for="{{ scenario.scenario_id }}"{% if scenario_id_value != scenario.scenario_id %} hidden{% endif %}>{{ scenario.public_background }}</p>
+                    {% endfor %}
+                    <label class="field-label" for="information-mode">Initial information</label>
+                    <select class="form-control" id="information-mode" name="information_mode"{% if not scenario_id_value %} disabled{% endif %}>
+                        <option value="shared"{% if information_mode_value != "distributed" %} selected{% endif %}>Shared — all initial evidence</option>
+                        <option value="distributed"{% if information_mode_value == "distributed" %} selected{% endif %}>Distributed — individually assigned evidence</option>
+                    </select>
+                    <label class="field-label" for="evidence-rotation">Evidence rotation</label>
+                    <input class="form-control" id="evidence-rotation" name="evidence_rotation" type="number" min="0" step="1" value="{{ evidence_rotation_value }}"{% if not scenario_id_value %} disabled{% endif %}>
+                    <p class="field-note">Rotations 0, 1 and 2 move the three evidence packages between participants.</p>
+                    {% if field_errors.get("scenario") %}<p class="field-error">{{ field_errors.get("scenario") }}</p>{% endif %}
+                </div>
+
+                <div class="form-group">
                     <label class="field-label" for="topic">Investigation topic</label>
                     <textarea
                         class="form-control topic-input"
                         id="topic"
                         name="topic"
+                        {% if scenario_id_value %}disabled{% endif %}
                         rows="4"
                         aria-describedby="topic-help{% if field_errors.get('topic') %} topic-error{% endif %}"
                         {% if field_errors.get("topic") %}aria-invalid="true"{% endif %}
@@ -341,6 +365,13 @@
                 {% endif %}
 
                 {% if conversation_result %}
+                    {% if scenario_metadata %}
+                    <aside class="run-details" aria-label="Scenario information">
+                        <h3>{{ scenario_metadata.title }}</h3>
+                        <p>Version {{ scenario_metadata.version }} · {{ scenario_metadata.information_mode }} · Rotation {{ scenario_metadata.evidence_rotation }}</p>
+                        <p>{{ scenario_metadata.background }}</p>
+                    </aside>
+                    {% endif %}
                     <aside class="run-details" aria-labelledby="run-details-title">
                         <header class="run-details-header">
                             <div>

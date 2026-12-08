@@ -8,6 +8,7 @@ from pathlib import Path
 from multi_agent_personalities.application import run_conversation, run_mock_conversation, translate_conversation
 from multi_agent_personalities.artifacts import save_conversation_run
 from multi_agent_personalities.models import validate_run_id
+from multi_agent_personalities.scenario_information import load_scenarios
 
 
 class _ArgumentParser(argparse.ArgumentParser):
@@ -28,6 +29,10 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--characters", nargs="+")
     parser.add_argument("--topic", help="English scenario/topic input; input translation is not supported")
+    parser.add_argument("--scenario", help="Runtime scenario identifier (see --list-scenarios)")
+    parser.add_argument("--list-scenarios", action="store_true")
+    parser.add_argument("--information-mode", choices=("shared", "distributed"))
+    parser.add_argument("--evidence-rotation", type=int, default=0)
     parser.add_argument("--turn-count", type=_positive_integer, default=6)
     parser.add_argument("--provider", default="mock")
     parser.add_argument("--copilot-model")
@@ -46,6 +51,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run one conversation, returning a process-style exit code."""
     try:
         args = _parser().parse_args(argv)
+        if args.list_scenarios:
+            for scenario in load_scenarios():
+                print(f"{scenario.scenario_id}: {scenario.title} (v{scenario.version})")
+            return 0
         if args.translate_run is not None:
             run_id = validate_run_id(args.translate_run)
             if args.output_language != "it":
@@ -53,6 +62,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if (args.characters is not None or args.topic is not None or args.run_id is not None
                     or args.provider != "mock" or args.copilot_model is not None
                     or args.copilot_selection_mode is not None or args.copilot_fusion_tier is not None
+                    or args.scenario is not None or args.information_mode is not None or args.evidence_rotation != 0
                     or args.turn_count != 6 or args.prompt_variant != "baseline_v1" or args.seed != 42):
                 raise ValueError("--translate-run uses the persisted provider policy; omit generation options")
             try:
@@ -67,8 +77,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"Italian transcript: {translation.transcript_path}")
             print("Reused existing translation." if translation.reused else "Translation completed.")
             return 0
-        if args.characters is None or args.topic is None:
-            raise ValueError("required: --characters and --topic (or --translate-run)")
+        if args.characters is None or (args.topic is None and args.scenario is None):
+            raise ValueError("required: --characters and --topic or --scenario (or --translate-run)")
         options = {}
         service = run_mock_conversation
         if (args.provider != "mock" or args.copilot_model is not None
@@ -83,6 +93,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         result = service(
             character_slugs=args.characters,
             topic=args.topic,
+            **({"scenario_id": args.scenario, "information_mode": args.information_mode,
+                "evidence_rotation": args.evidence_rotation}
+               if args.scenario is not None or args.information_mode is not None or args.evidence_rotation != 0 else {}),
             turn_count=args.turn_count,
             prompt_variant=args.prompt_variant,
             seed=args.seed,

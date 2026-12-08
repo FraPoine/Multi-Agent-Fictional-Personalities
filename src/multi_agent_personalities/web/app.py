@@ -21,6 +21,8 @@ from multi_agent_personalities.case_catalog import (
     load_case_catalog,
 )
 from multi_agent_personalities.prompt_variants import PROMPT_SOURCES
+from multi_agent_personalities.scenario_information import load_scenarios
+from multi_agent_personalities.scenario_execution import ScenarioSelection, resolve_scenario
 from multi_agent_personalities.application import (
     ConversationResult,
     run_conversation,
@@ -57,7 +59,7 @@ _MESSAGE_MARKDOWN = MarkdownIt("zero", {"html": False, "breaks": True}).enable(
     ["emphasis", "newline", "escape"]
 )
 _ARTIFACT_DESCRIPTIONS = {
-    "run.json": "Complete structured run metadata and messages.",
+    "run.json": "Operator-only metadata and messages; scenario runs include the complete initial evidence allocation.",
     "messages.jsonl": "One serialized message per line.",
     "transcript.md": "Human-readable Markdown transcript.",
 }
@@ -244,6 +246,10 @@ def _page_context(
     prompt_variant: str = "baseline_v1",
     output_language: str = "en",
     conversation_result: ConversationResult | None = None,
+    scenario_choices: Sequence[dict[str, object]] = (),
+    scenario_id: str = "",
+    information_mode: str = "",
+    evidence_rotation: int | str = 0,
     field_errors: Mapping[str, str] | None = None,
     error_message: str | None = None,
 ) -> dict[str, object]:
@@ -288,7 +294,25 @@ def _page_context(
                 displayed_topic = translated.translation.topic
                 translated_texts = {message.message_id: message.text for message in translated.translation.messages}
 
+    scenario_metadata = None
+    if conversation_result is not None and conversation_result.run.scenario_provenance is not None:
+        provenance = conversation_result.run.scenario_provenance
+        scenario_id = provenance.scenario_id
+        information_mode = provenance.information_mode
+        evidence_rotation = provenance.evidence_rotation
+        topic = ""
+        scenario_metadata = {
+            "title": provenance.scenario_snapshot.title,
+            "version": provenance.scenario_version,
+            "background": provenance.scenario_snapshot.public_background,
+            "information_mode": information_mode, "evidence_rotation": evidence_rotation,
+        }
     return {
+        "scenario_choices": scenario_choices,
+        "scenario_id_value": scenario_id,
+        "information_mode_value": information_mode,
+        "evidence_rotation_value": evidence_rotation,
+        "scenario_metadata": scenario_metadata,
         "page_title": "Multi-Agent Fictional Personalities",
         "provider_name": (
             conversation_result.run.provider
@@ -334,13 +358,16 @@ def _render_page(
     **context_values: object,
 ) -> HTMLResponse:
     """Render the shared interface with an explicit response status."""
+    scenario_values = dict(getattr(request.state, "scenario_values", {}))
+    scenario_values.update(context_values)
     return templates.TemplateResponse(
         request=request,
         name="index.html",
         context=_page_context(
             registry=registry,
             display_root=display_root,
-            **context_values,
+            scenario_choices=request.app.state.conversation_scenario_choices,
+            **scenario_values,
         ),
         status_code=status_code,
     )
@@ -434,6 +461,11 @@ def create_app(
         ),
         version="0.1.0",
     )
+    application.state.conversation_scenario_choices = tuple(
+        {"scenario_id": s.scenario_id, "title": s.title, "version": s.version,
+         "public_background": s.public_background}
+        for s in load_scenarios(resolved_project_root / "configs/conversation/scenarios/public")
+    )
     application.state.investigation_registry = resolved_investigation_registry
     application.state.case_catalog = resolved_case_catalog
     application.state.case_content_catalog = resolved_case_content_catalog
@@ -524,6 +556,9 @@ def create_app(
         copilot_fusion_tier: Annotated[str | None, Form()] = None,
         prompt_variant: Annotated[str, Form()] = "baseline_v1",
         output_language: Annotated[str, Form()] = "en",
+        scenario_id: Annotated[str | None, Form()] = None,
+        information_mode: Annotated[str | None, Form()] = None,
+        evidence_rotation: Annotated[str, Form()] = "0",
     ) -> HTMLResponse:
         """Run and persist a provider-backed conversation off the event loop."""
         (
@@ -544,6 +579,33 @@ def create_app(
             copilot_model=copilot_model,
             supported_characters=supported_characters,
         )
+        scenario_id = scenario_id or None
+        information_mode = information_mode or None
+        request.state.scenario_values = {
+            "scenario_id": scenario_id or "", "information_mode": information_mode or "",
+            "evidence_rotation": evidence_rotation,
+        }
+        parsed_rotation = 0
+        try:
+            if not evidence_rotation.isascii() or not evidence_rotation.isdecimal():
+                raise ValueError("rotation must be a non-negative integer")
+            parsed_rotation = int(evidence_rotation)
+            scenario_selection = ScenarioSelection(
+                scenario_id=scenario_id, information_mode=information_mode,
+                evidence_rotation=parsed_rotation,
+            )
+            # Resolve identifiers server-side. No file paths or private evidence
+            # are accepted from the browser, and invalid forms never generate.
+            resolve_scenario(
+                scenario_selection, project_root=resolved_project_root,
+                participant_count=len(selected_characters),
+                topic=(topic if topic and topic.strip() else None) if scenario_id else normalized_topic,
+            )
+        except (ValueError, OSError):
+            field_errors["scenario"] = (
+                "Select an available scenario with exactly three characters, no topic override, "
+                "and a non-negative whole-number rotation. Information mode and rotation require a scenario."
+            )
         if prompt_variant not in PROMPT_SOURCES:
             field_errors["prompt_variant"] = "Select baseline_v1, dialogue_v2, or dialogue_v3."
         try:
@@ -590,7 +652,10 @@ def create_app(
                 partial(
                     run_conversation,
                     character_slugs=selected_characters,
-                    topic=normalized_topic,
+                    topic=None if scenario_id else normalized_topic,
+                    **({"scenario_id": scenario_id, "information_mode": information_mode,
+                        "evidence_rotation": parsed_rotation}
+                       if scenario_id is not None or information_mode is not None or parsed_rotation != 0 else {}),
                     turn_count=parsed_turn_count,
                     provider=normalized_provider,
                     copilot_model=normalized_copilot_model,

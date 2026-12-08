@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 
 from multi_agent_personalities.agent_runtime import generate_reply
 from multi_agent_personalities.llm.base import LLMProvider
@@ -59,6 +60,7 @@ def generate_participant_reply(
     timestamp: datetime,
     prompt_variant: str = "baseline_v1",
     scenario_context: ParticipantInformation | None = None,
+    _prompt_directory: Path | None = None,
 ) -> Message:
     """Delegate one reply using one participant's inseparable binding."""
 
@@ -75,4 +77,5 @@ def generate_participant_reply(
         timestamp=timestamp,
         prompt_variant=prompt_variant,
         scenario_context=scenario_context,
+        **({"_prompt_directory": _prompt_directory} if _prompt_directory is not None else {}),
     )
