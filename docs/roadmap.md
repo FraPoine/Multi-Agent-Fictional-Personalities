@@ -1,5 +1,25 @@
 # Roadmap
 
+## Conversation development checkpoint — 2026-12-08
+
+Distributed Information Tasks 1–3 are implemented: immutable scenarios,
+participant-specific context, standard-engine orchestration, source/allocation
+provenance, CLI/web selection and derived Italian presentation. Task 4 documents
+a retrospective review of five existing local Copilot Fusion Standard runs;
+see [qualitative findings and closure](distributed_information_results.md).
+The review supports retaining Distributed Information as an experimental feature,
+while later repetition and weak behavioral differentiation remain unresolved.
+There is no causal or statistical improvement claim, and the apprentice scenario
+has no shared-condition comparison.
+
+Trait Amplification is the next development hypothesis, not a delivered feature
+or demonstrated remedy. Further work should distinguish behavioral priorities
+from linguistic markers while preserving evidence discipline. Recognizability
+remains the primary quantitative evaluation goal; historical recognition
+benchmarks and their approvals are unchanged. The sprint sections below retain
+their historical scope; conversation-provider progress does not establish a live
+investigation workflow or complete the final recognizability study.
+
 ## Sprint 7 demo-case integration — complete
 
 Three English demos now exercise rich static content, authoritative disclosure,

@@ -229,3 +229,13 @@ automatic solution scoring, new benchmark, dynamic evidence or experimental
 recognizability result is introduced. Translation remains a derived model output
 whose structural validity does not establish semantic fidelity. See the Task 1
 manual consistency review for scenario-design uncertainties.
+
+## Qualitative experimental closure (Task 4)
+
+Five locally generated runs have now received a documentation-only retrospective
+review. See [findings and limitations](distributed_information_results.md) for
+actual run provenance, allocation rotations, turn-level observations and the
+retention decision. The offline implementation verification above and this later
+qualitative review are distinct: neither establishes causal improvements or
+scientific persona recognizability. Trait Amplification remains the next untested
+development hypothesis.

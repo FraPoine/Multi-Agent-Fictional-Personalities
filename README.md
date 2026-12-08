@@ -28,6 +28,15 @@ reproducibility components. The final study has not been completed.
 
 ## Current implementation status
 
+Distributed Information Tasks 1–3 are implemented, and Task 4 closes the first
+local qualitative review of five saved Copilot Fusion Standard conversations.
+The [findings](docs/distributed_information_results.md) support retaining the
+feature for complementary evidence sharing, with later repetition and weak
+behavioral personality differentiation still present. These are exploratory
+observations, not statistically significant or causal results. Trait Amplification
+is the next development hypothesis; it is not implemented or validated here.
+Recognizability remains the primary quantitative evaluation objective.
+
 The normal investigation lobby exposes exactly three validated English demo
 cases, with only Demo 1 currently launchable. Demo 2 and Demo 3 remain fully
 integrated but are disabled pending refinement after the real agents work.
@@ -79,10 +88,11 @@ verification result of 189 passing tests. The web and CLI delivery layers
 reuse the framework-independent conversation application/runtime logic rather
 than duplicating simulation or persistence behavior.
 
-Route and startup tests cover the web boundary. The current conversation
-provider is fixed to `mock`, needs no API key, and makes no network request.
-These deterministic fixtures support local development and reproducibility;
-they do not demonstrate real LLM persona quality or validate character
+Route and startup tests cover the web boundary. The offline `mock` conversation
+provider needs no API key and makes no network request; Copilot also supports
+live conversations with fixed or Fusion selection policies. Deterministic mock
+fixtures support local development and reproducibility, while the local Copilot
+scenario review provides exploratory observations. Neither establishes persona
 recognizability. OpenAI-backed conversation execution is not implemented or
 verified. A two-character technical mock pilot now exercises blind trial
 generation, local rating, response persistence, and analysis. It verifies the
@@ -540,6 +550,9 @@ guaranteed to be committed.
 - [Architecture](docs/architecture.md)
 - [Data model](docs/data_model.md)
 - [Evaluation plan](docs/evaluation_plan.md)
+- [Distributed Information scenario design](docs/distributed_information_scenarios.md)
+- [Distributed Information runtime integration](docs/distributed_information_integration.md)
+- [Distributed Information qualitative findings and closure](docs/distributed_information_results.md)
 - [Roadmap](docs/roadmap.md)
 - [Sprint 4 plan](docs/sprint_4_plan.md)
 - [Sprint 4 smoke test](docs/sprint_4_smoke_test.md)
@@ -605,3 +618,7 @@ Italian output. Full evidence/allocation snapshots in `run.json` are operator-on
 shared transcripts and translation requests contain public conversation content.
 See [runtime integration](docs/distributed_information_integration.md) for the API,
 artifact boundaries and exact Copilot Fusion Standard smoke-test commands.
+
+The first five-run local qualitative review is documented in
+[experimental findings](docs/distributed_information_results.md). Distributed
+Information is retained; Trait Amplification remains the next untested hypothesis.
