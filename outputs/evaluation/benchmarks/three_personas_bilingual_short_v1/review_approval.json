@@ -1,0 +1,37 @@
+{
+  "benchmark_id": "three_personas_bilingual_short_v1",
+  "status": "approved",
+  "reviewer_id": "reviewer_001",
+  "timestamp": "2026-12-07T17:42:06.516906+00:00",
+  "reviewed_trial_ids": [
+    "trial_014e906fccc2512c569b2e3389723b30",
+    "trial_053f5480e984e9f38af4c5f1c4800415",
+    "trial_19dca109bdf65ca844223edd2f3aef86",
+    "trial_1b68cf7b0e11db53f3a3f721390e87b8",
+    "trial_2880283a50534804fcd030dad6644386",
+    "trial_4965d80599c2098edce43149b3d974cc",
+    "trial_5e77d528219e3de88ca2026d23a0b1da",
+    "trial_6a155842c9caef17deae444616a7ccd1",
+    "trial_6cc33a99e6aa44a1b88abaeb0498b14b",
+    "trial_7e04a9631245026ff544087e9345528a",
+    "trial_9d75ace649831355ffef861643919fa2",
+    "trial_a33635353065bd54fbd6b33e17726fa3",
+    "trial_ae5be1d37c6da31a24187aa636d8bb9d",
+    "trial_b4e88dc2c48f734cfdc9fd6b501edbdc",
+    "trial_befe4c07977009ec0fd45472e690e4ba",
+    "trial_d7f3b0fe7163c8c30d0d66b9f2f47556",
+    "trial_e0587c3cd3fddba5bd2310b80ded787d",
+    "trial_e5d9566ad309eb76be3c713fc67d2d25"
+  ],
+  "sha256": {
+    "benchmark_manifest.json": "7b6ce19c741e6e12c5ffc254bdf6b4e30c56556d4d5e69cd9d2d7b5eb697e295",
+    "trials_en.jsonl": "30fd6a8aaafa4de562a6b67f0b93d53f38934a1b1c9df6a98f3ab15c3e8fa1b2",
+    "answer_key.jsonl": "84b87d52a2cce4f859d0c9743693fdcd793706be1063be3e02de1be200a28cd9",
+    "trial_provenance.json": "53ce0f1ae89b9f80621f82dd5d83fdb75109d4ac77dc7148222508d2fc4eee67",
+    "source_approval.json": "70fbd978c15a35b3a5598e495df031d9fc56bcc7a25c5c89516865d002b973ab",
+    "translation/trials_it.jsonl": "a1f6c6fa2676da27c3b7747205de9ecbbe690ade67451ddc332e8352980b39c7",
+    "translation/translation.json": "f30ae81c611edde97a100f6441467c744e70021e5f3e7b146596a427af979eff",
+    "translation/review.md": "ee9cee8b5b0588b0fbedd314f792119025b4dde6c516cd5eaede440f3995f809",
+    "translation/leakage_checks.json": "74698e67f9877a54fe733d5bdcba183502a5c37989786efd104c81096b50df01"
+  }
+}

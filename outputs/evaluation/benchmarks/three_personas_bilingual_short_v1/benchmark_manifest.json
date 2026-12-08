@@ -1,0 +1,74 @@
+{
+  "benchmark_id": "three_personas_bilingual_short_v1",
+  "status": "development_pilot",
+  "trial_count": 18,
+  "config": {
+    "benchmark_id": "three_personas_bilingual_short_v1",
+    "source_benchmark_id": "three_personas_v1",
+    "experiment_seed": 42,
+    "trials_per_participant": 6,
+    "trials_per_character": 2,
+    "familiarity_threshold": 2,
+    "translation_provider": "copilot",
+    "translation_selection": {
+      "mode": "fusion",
+      "requested_model": "fusion",
+      "fusion_tier": "standard"
+    }
+  },
+  "config_sha256": "69e809dc5c9dcf920491afefe6f6e8eca47640e4a99c182cf2df48d0797d274c",
+  "source_directory": "/home/fede/Desktop/UniTN/desygn_large_scale_ai_system/project/multi-agent-fictional-personalities/outputs/evaluation/benchmarks/three_personas_v1",
+  "source_output_root": "/home/fede/Desktop/UniTN/desygn_large_scale_ai_system/project/multi-agent-fictional-personalities/outputs",
+  "source_hashes": {
+    "trials_public.jsonl": "30fd6a8aaafa4de562a6b67f0b93d53f38934a1b1c9df6a98f3ab15c3e8fa1b2",
+    "answer_key.jsonl": "800a62c3b5005772dc017ec9f1bf95c84d86706558af79876b44380cebbaa1af",
+    "benchmark_manifest.json": "31d80d55f11877f919e5d13a0de7d981c392d041a329af4e46d8d30349e50257",
+    "leakage_review.json": "82a606626fdcb1cb93f2f52dcc52982615a10e63ba549ff9e06f8dc319f11d07",
+    "review_approval.json": "70fbd978c15a35b3a5598e495df031d9fc56bcc7a25c5c89516865d002b973ab"
+  },
+  "source_runs": {
+    "scenario_01": {
+      "run_id": "f5de3456819741518e86de39244cd879",
+      "sha256": {
+        "run.json": "72cfdca42859ab7698dd61a03d9c1c1018f0fc30e1b1dc73f77f6eb432cd0909",
+        "messages.jsonl": "170205ae082cb505650b91e31770ac4de6529263ebbfc05f86f197ccdbecd2a6"
+      }
+    },
+    "scenario_02": {
+      "run_id": "c0e75a7036124806ba29b96153ced925",
+      "sha256": {
+        "run.json": "24bd56ac0d08f0fa25539d57a245a2357fb0f65a866140af3933dc6a1b94e950",
+        "messages.jsonl": "9ea8be3e8aec0d610071feb46aa909b514772d369f5e63881e070ca9b34527b2"
+      }
+    },
+    "scenario_03": {
+      "run_id": "54b8debe2f2c4c228d777d30ffcdb417",
+      "sha256": {
+        "run.json": "1c20f5da43351a22cccf592d534727c147f24882f65ed47ec220f95a486020b9",
+        "messages.jsonl": "f883fc51741376838fc9913f623e412fdf4b149e767080ff68c600015912f882"
+      }
+    },
+    "scenario_04": {
+      "run_id": "a749da8b7ce04493b09b152d6c664bd5",
+      "sha256": {
+        "run.json": "9d3b72f651eded70ca6449a66c5f05c29a0b76981587237b036133eb43314abf",
+        "messages.jsonl": "f73368ec5746d1e7c043936bd484109d1770af1ee5693c0b1d71f08655badb6e"
+      }
+    },
+    "scenario_05": {
+      "run_id": "de247be9853b48df81d2e95328cace70",
+      "sha256": {
+        "run.json": "1f3cd6ba98c8caa2b6e21ebe23866cabc0fea9a032c260719b6e977d46fbaadd",
+        "messages.jsonl": "96317c6ade98557621379ea6c10bd67e8fa77e0a38a80365f218cc131af45c38"
+      }
+    },
+    "scenario_06": {
+      "run_id": "3ed6b214dd184b6c8deb34a8e020c177",
+      "sha256": {
+        "run.json": "756530f03e78dc05c11c85f79c4c44d32bad2608e5c2a668cbdbf2939f9ca493",
+        "messages.jsonl": "688d116d365e96483b0bb184bbf7d3284d51602d85e21b6f06f9d9620ac4f908"
+      }
+    }
+  },
+  "created_at": "2026-12-07T17:34:36.755988+00:00"
+}

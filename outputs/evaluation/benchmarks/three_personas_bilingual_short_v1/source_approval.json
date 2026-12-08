@@ -1,0 +1,11 @@
+{
+  "status": "approved",
+  "reviewer_id": "reviewer_001",
+  "timestamp": "2026-12-07T14:11:34.486783+00:00",
+  "sha256": {
+    "trials_public.jsonl": "30fd6a8aaafa4de562a6b67f0b93d53f38934a1b1c9df6a98f3ab15c3e8fa1b2",
+    "answer_key.jsonl": "800a62c3b5005772dc017ec9f1bf95c84d86706558af79876b44380cebbaa1af",
+    "benchmark_manifest.json": "31d80d55f11877f919e5d13a0de7d981c392d041a329af4e46d8d30349e50257",
+    "leakage_review.json": "82a606626fdcb1cb93f2f52dcc52982615a10e63ba549ff9e06f8dc319f11d07"
+  }
+}
