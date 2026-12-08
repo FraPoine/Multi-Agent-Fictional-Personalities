@@ -9,11 +9,13 @@ from jinja2 import Environment, StrictUndefined
 from multi_agent_personalities.agent_runtime.system_prompt import (
     build_system_prompt,
 )
+from multi_agent_personalities.agent_runtime.scenario_context import render_scenario_context
 from multi_agent_personalities.prompt_variants import validate_prompt_variant
 from multi_agent_personalities.llm.base import LLMProvider
 from multi_agent_personalities.models.message import Message
 from multi_agent_personalities.models.persona import Persona
 from multi_agent_personalities.models.model_selection import ModelSelection
+from multi_agent_personalities.models.scenario import ParticipantInformation
 
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -125,6 +127,7 @@ def generate_reply(
     timestamp: datetime | None = None,
     task_name: str = "agent_reply",
     prompt_variant: str = "baseline_v1",
+    scenario_context: ParticipantInformation | None = None,
 ) -> Message:
     """Generate exactly one message for a caller-selected persona and turn."""
     validate_prompt_variant(prompt_variant)
@@ -151,6 +154,13 @@ def generate_reply(
         history=history,
         prompt_variant=prompt_variant,
     )
+    if scenario_context is not None:
+        # Render separately after the historical prompt is complete. Scenario
+        # data cannot become placeholders in any dialogue template.
+        extension = render_scenario_context(
+            scenario_context, participant_id=persona.character_id,
+        )
+        resolved_prompt += "\n" + extension
     result = provider.generate(
         resolved_prompt,
         task_name=task_name,

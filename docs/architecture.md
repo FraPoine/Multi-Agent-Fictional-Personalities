@@ -1372,3 +1372,10 @@ have a separate loader in `evaluation/scenario_ground_truth.py`. The conversatio
 engine, prompts, investigation system and historical benchmarks do not use this
 layer yet. See [the scenario design](distributed_information_scenarios.md) for
 boundary guarantees and intended Task 2 integration.
+
+Task 2 adds an optional `ParticipantInformation` keyword to single-reply runtime
+and participant delegation. It appends an independently versioned scenario
+context and sharing policy after the existing dialogue prompt and rejects
+participant identity mismatches before generation. The engine is unchanged;
+production selection and separate extension provenance remain Task 3 work.
+See [Agent knowledge isolation](distributed_information_runtime.md).

@@ -8,6 +8,7 @@ from multi_agent_personalities.agent_runtime import generate_reply
 from multi_agent_personalities.llm.base import LLMProvider
 from multi_agent_personalities.models import Message, Persona
 from multi_agent_personalities.models.model_selection import ModelSelection
+from multi_agent_personalities.models.scenario import ParticipantInformation
 
 
 @dataclass(frozen=True)
@@ -57,6 +58,7 @@ def generate_participant_reply(
     turn_index: int,
     timestamp: datetime,
     prompt_variant: str = "baseline_v1",
+    scenario_context: ParticipantInformation | None = None,
 ) -> Message:
     """Delegate one reply using one participant's inseparable binding."""
 
@@ -72,4 +74,5 @@ def generate_participant_reply(
         model_selection=participant.model_selection,
         timestamp=timestamp,
         prompt_variant=prompt_variant,
+        scenario_context=scenario_context,
     )
