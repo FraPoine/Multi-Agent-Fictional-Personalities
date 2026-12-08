@@ -8,8 +8,8 @@ from pydantic import Field, StringConstraints, model_validator
 
 from multi_agent_personalities.models.scenario import (
     FrozenModel, Identifier, InformationAllocation, InformationMode, Scenario,
+    validate_allocation, cyclic_allocation,
 )
-from multi_agent_personalities.scenario_information import validate_allocation, cyclic_allocation
 from multi_agent_personalities.scenario_prompt_sources import (
     SCENARIO_CONTEXT_VERSION, SCENARIO_POLICY_VERSION, _sources,
 )

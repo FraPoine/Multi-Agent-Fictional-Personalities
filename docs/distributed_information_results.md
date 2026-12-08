@@ -312,13 +312,42 @@ or approval of experimental outcomes.
 | [museum-distributed-r2](../outputs/conversations/runs/museum-distributed-r2/run.json) | `db6f56dec90e55ce12c3216611a19047890f069b7687deea6f8fa92cd0dde1d4` |
 | [apprentice-distributed-001](../outputs/conversations/runs/apprentice-distributed-001/run.json) | `7de83f0376cae6c904fde0b382cbffb065b8cf8f14d4c671a5c0bad3e7d068a6` |
 
-An incidental technical limitation was observed at the checkpoint: importing
-`scenario_information` first in a fresh Python process raises a circular-import
-`ImportError` through `models.__init__`, `conversation` and `scenario_run`.
-The existing saved-conversation-reader import path used for the successful
-checks initializes models first. This does not invalidate the inspected runs,
-but the standalone-loader import order warrants a separate runtime fix. No
-runtime change is included in this documentation-only task.
+An incidental technical limitation was observed at the reviewed checkpoint:
+importing `scenario_information` first in a fresh Python process raised a
+circular-import `ImportError`. The saved-conversation-reader path used for the
+successful review checks initialized models first and masked the cycle. This
+historical finding does not invalidate the inspected runs or change the
+experimental observations above.
+
+**Resolved in the subsequent Task 0 architecture fix.** The exact original
+cycle was `scenario_information → models.__init__ → models.conversation →
+models.scenario_run → scenario_information`. Importing a model submodule first
+executes the package's eager `__init__` exports; the provenance model then tried
+to import allocation helpers from the still-initializing scenario loader.
+Fresh-process regression tests also exposed a second cycle:
+`scenario_execution → models.__init__ → models.conversation → scenario_execution`,
+caused by the conversation model importing the public-topic helper from the
+application-selection module.
+
+The pure allocation helpers (`explicit_allocation`, `cyclic_allocation`,
+`validate_allocation`) and public-topic rule (`scenario_topic`) now live in
+`models.scenario`. Provenance/conversation models import these rules directly
+from the domain layer, rather than importing loading or application-selection
+modules. The original `scenario_information` and `scenario_execution` helper
+imports remain available as re-exports, and `models.__init__` exports are
+unchanged. Helper implementations and model fields are unchanged; no validation
+is duplicated, no function-local import workaround is used, and no experimental
+artifact is rewritten.
+
+[Fresh-process regression tests](../tests/test_scenario_imports.py) independently
+import all six entry points (`scenario_information`, `models`, `models.scenario`,
+`models.scenario_run`, `models.conversation`, `scenario_execution`), verify model
+exports and dependency direction, and exercise standalone loading of both
+scenarios, explicit/cyclic allocation, all rotations, shared/distributed
+projection and serialization. Each case uses a separate Python subprocess, so
+prior pytest imports cannot mask a dependency cycle. The broader models package
+still initializes its existing exports eagerly; this fix changes dependency
+direction without redesigning that public export contract.
 
 ## Limitations and decision
 

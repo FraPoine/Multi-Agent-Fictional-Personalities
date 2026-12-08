@@ -1,13 +1,14 @@
 """Offline scenario loading, allocation and initial visibility projection."""
 
-from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import yaml
 
+# Re-export the pure domain helpers at their original public import paths.
 from multi_agent_personalities.models.scenario import (
     InformationAllocation, InformationCondition, ParticipantAssignment,
     ParticipantInformation, Scenario,
+    explicit_allocation, cyclic_allocation, validate_allocation,
 )
 
 SCENARIO_DIRECTORY = Path(__file__).resolve().parents[2] / "configs/conversation/scenarios/public"
@@ -25,50 +26,6 @@ def load_scenarios(directory: Path = SCENARIO_DIRECTORY) -> tuple[Scenario, ...]
     if len(ids) != len(set(ids)):
         raise ValueError("scenario IDs must be unique within the catalogue")
     return scenarios
-
-
-def explicit_allocation(
-    scenario: Scenario, participant_ids: Sequence[str],
-    assignments: Mapping[str, Sequence[str]],
-) -> InformationAllocation:
-    """Validate complete explicit ownership, independent of mapping insertion order."""
-    if set(assignments) != set(participant_ids):
-        raise ValueError("assignment keys must match participant IDs")
-    return InformationAllocation(
-        scenario_id=scenario.scenario_id, scenario_version=scenario.version,
-        participant_ids=tuple(participant_ids),
-        distributable_evidence_ids=tuple(e.evidence_id for e in scenario.distributable_evidence),
-        assignments=tuple(ParticipantAssignment(participant_id=p, evidence_ids=tuple(assignments[p]))
-                          for p in participant_ids),
-    )
-
-
-def cyclic_allocation(
-    scenario: Scenario, participant_ids: Sequence[str], *, rotation: int = 0,
-) -> InformationAllocation:
-    """Shift ownership; participant i gets package i+r when counts match.
-
-    For unequal counts the base round-robin bundles rotate between participants.
-    Caller-supplied participant order and authored package order are authoritative.
-    """
-    if type(rotation) is not int or rotation < 0:
-        raise ValueError("rotation must be a non-negative integer")
-    if len(participant_ids) < 2 or len(set(participant_ids)) != len(participant_ids):
-        raise ValueError("at least two unique participant IDs are required")
-    n = len(participant_ids)
-    assignments = {p: [] for p in participant_ids}
-    for index, evidence in enumerate(scenario.distributable_evidence):
-        assignments[participant_ids[(index - rotation) % n]].append(evidence.evidence_id)
-    return explicit_allocation(scenario, participant_ids, assignments)
-
-
-def validate_allocation(scenario: Scenario, allocation: InformationAllocation) -> None:
-    """Reject allocations for another scenario/version or evidence snapshot."""
-    if (allocation.scenario_id != scenario.scenario_id
-            or allocation.scenario_version != scenario.version
-            or allocation.distributable_evidence_ids != tuple(
-                e.evidence_id for e in scenario.distributable_evidence)):
-        raise ValueError("allocation must match scenario identity, version and evidence order")
 
 
 def project_information(

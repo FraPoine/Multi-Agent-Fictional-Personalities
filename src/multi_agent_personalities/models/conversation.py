@@ -16,7 +16,7 @@ from pydantic import (
 from multi_agent_personalities.prompt_variants import PromptVariant, PROMPT_SOURCES
 from multi_agent_personalities.models.scenario_run import ScenarioProvenance, source_sha256
 from multi_agent_personalities.scenario_prompt_sources import _sources
-from multi_agent_personalities.scenario_execution import scenario_topic
+from multi_agent_personalities.models.scenario import scenario_topic
 from multi_agent_personalities.models.message import Message
 from multi_agent_personalities.models.model_selection import ModelSelection
 

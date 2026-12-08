@@ -5,7 +5,9 @@ from typing import Annotated
 
 from pydantic import Field, model_validator
 
-from multi_agent_personalities.models.scenario import FrozenModel, Identifier, InformationMode, Scenario
+from multi_agent_personalities.models.scenario import (
+    FrozenModel, Identifier, InformationMode, Scenario, scenario_topic,
+)
 from multi_agent_personalities.scenario_information import load_scenarios
 
 
@@ -36,8 +38,3 @@ def resolve_scenario(selection: ScenarioSelection, *, project_root: Path,
     if scenario is None:
         raise ValueError(f"unknown scenario: {selection.scenario_id!r}")
     return scenario, scenario_topic(scenario)
-
-
-def scenario_topic(scenario: Scenario) -> str:
-    """Only trusted public fields; no private packages in the shared topic."""
-    return f"{scenario.title}\n\n{scenario.public_background}\n\n{scenario.objective}"
