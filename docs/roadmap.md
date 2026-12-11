@@ -1,6 +1,6 @@
 # Roadmap
 
-## Conversation development checkpoint — 2026-12-08
+## Conversation development checkpoint — 2026-12-11
 
 Distributed Information Tasks 1–3 are implemented: immutable scenarios,
 participant-specific context, standard-engine orchestration, source/allocation
@@ -12,9 +12,15 @@ while later repetition and weak behavioral differentiation remain unresolved.
 There is no causal or statistical improvement claim, and the apprentice scenario
 has no shared-condition comparison.
 
-Trait Amplification is the next development hypothesis, not a delivered feature
-or demonstrated remedy. Further work should distinguish behavioral priorities
-from linguistic markers while preserving evidence discipline. Recognizability
+Trait Amplification Task 1 is complete: three immutable, source-validated
+behavioral profiles define twelve conditional tendencies for Holmes, Poirot and
+Layton, with offline loading, regression tests and an operator evidence record.
+See [behavioral profile design](trait_amplification_profiles.md). The definitions
+remain separate from runtime prompts; no improvement has been demonstrated.
+Task 2 remains pending: explicit optional runtime integration, operational-field
+rendering that excludes authorship/provenance, and versioned run provenance.
+Later controlled comparisons should distinguish behavioral priorities from
+linguistic markers while preserving evidence discipline. Recognizability
 remains the primary quantitative evaluation goal; historical recognition
 benchmarks and their approvals are unchanged. The sprint sections below retain
 their historical scope; conversation-provider progress does not establish a live

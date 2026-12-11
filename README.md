@@ -34,7 +34,9 @@ The [findings](docs/distributed_information_results.md) support retaining the
 feature for complementary evidence sharing, with later repetition and weak
 behavioral personality differentiation still present. These are exploratory
 observations, not statistically significant or causal results. Trait Amplification
-is the next development hypothesis; it is not implemented or validated here.
+[Task 1](docs/trait_amplification_profiles.md) now provides three source-validated
+behavioral profiles and offline tests. Runtime integration and experimental
+validation remain pending.
 Recognizability remains the primary quantitative evaluation objective.
 
 The normal investigation lobby exposes exactly three validated English demo
@@ -553,6 +555,7 @@ guaranteed to be committed.
 - [Distributed Information scenario design](docs/distributed_information_scenarios.md)
 - [Distributed Information runtime integration](docs/distributed_information_integration.md)
 - [Distributed Information qualitative findings and closure](docs/distributed_information_results.md)
+- [Trait Amplification behavioral profiles (Task 1)](docs/trait_amplification_profiles.md)
 - [Roadmap](docs/roadmap.md)
 - [Sprint 4 plan](docs/sprint_4_plan.md)
 - [Sprint 4 smoke test](docs/sprint_4_smoke_test.md)
