@@ -21,6 +21,9 @@ from multi_agent_personalities.case_catalog import (
     load_case_catalog,
 )
 from multi_agent_personalities.prompt_variants import PROMPT_SOURCES
+from multi_agent_personalities.behavioral_prompt_sources import validate_trait_amplification
+from multi_agent_personalities.behavioral_profiles import EXPERIMENTAL_CHARACTER_IDS
+from multi_agent_personalities.application.behavioral_selection import AmplificationConfigurationError
 from multi_agent_personalities.scenario_information import load_scenarios
 from multi_agent_personalities.scenario_execution import ScenarioSelection, resolve_scenario
 from multi_agent_personalities.application import (
@@ -244,6 +247,7 @@ def _page_context(
     copilot_selection_mode: str = "",
     copilot_fusion_tier: str = "",
     prompt_variant: str = "baseline_v1",
+    trait_amplification: str = "off",
     output_language: str = "en",
     conversation_result: ConversationResult | None = None,
     scenario_choices: Sequence[dict[str, object]] = (),
@@ -294,6 +298,8 @@ def _page_context(
                 displayed_topic = translated.translation.topic
                 translated_texts = {message.message_id: message.text for message in translated.translation.messages}
 
+    if conversation_result is not None:
+        trait_amplification = conversation_result.run.trait_amplification
     scenario_metadata = None
     if conversation_result is not None and conversation_result.run.scenario_provenance is not None:
         provenance = conversation_result.run.scenario_provenance
@@ -324,6 +330,7 @@ def _page_context(
         "copilot_selection_mode_value": copilot_selection_mode,
         "copilot_fusion_tier_value": copilot_fusion_tier,
         "prompt_variant_value": prompt_variant,
+        "trait_amplification_value": trait_amplification,
         "output_language_value": output_language,
         "displayed_language": displayed_language,
         "displayed_topic": displayed_topic,
@@ -555,6 +562,7 @@ def create_app(
         copilot_selection_mode: Annotated[str | None, Form()] = None,
         copilot_fusion_tier: Annotated[str | None, Form()] = None,
         prompt_variant: Annotated[str, Form()] = "baseline_v1",
+        trait_amplification: Annotated[str, Form()] = "off",
         output_language: Annotated[str, Form()] = "en",
         scenario_id: Annotated[str | None, Form()] = None,
         information_mode: Annotated[str | None, Form()] = None,
@@ -583,7 +591,7 @@ def create_app(
         information_mode = information_mode or None
         request.state.scenario_values = {
             "scenario_id": scenario_id or "", "information_mode": information_mode or "",
-            "evidence_rotation": evidence_rotation,
+            "evidence_rotation": evidence_rotation, "trait_amplification": trait_amplification,
         }
         parsed_rotation = 0
         try:
@@ -606,6 +614,15 @@ def create_app(
                 "Select an available scenario with exactly three characters, no topic override, "
                 "and a non-negative whole-number rotation. Information mode and rotation require a scenario."
             )
+        try:
+            validate_trait_amplification(trait_amplification)
+            if trait_amplification != "off":
+                if normalized_provider != "copilot":
+                    raise ValueError("Behavioral V1 requires compatible Copilot Personas; synthetic Mock Personas are incompatible. Select Copilot or Off.")
+                if any(registry[slug].character_id not in EXPERIMENTAL_CHARACTER_IDS for slug in selected_characters if slug in registry):
+                    raise ValueError("Behavioral V1 supports Holmes, Poirot and Layton. Remove unsupported characters or select Off.")
+        except ValueError as error:
+            field_errors["trait_amplification"] = str(error)
         if prompt_variant not in PROMPT_SOURCES:
             field_errors["prompt_variant"] = "Select baseline_v1, dialogue_v2, or dialogue_v3."
         try:
@@ -662,11 +679,23 @@ def create_app(
                     **({"copilot_selection_mode": selection_mode, "copilot_fusion_tier": fusion_tier}
                        if selection_mode is not None or fusion_tier is not None else {}),
                     prompt_variant=prompt_variant,
+                    **({"trait_amplification": trait_amplification} if trait_amplification != "off" else {}),
                     output_language=output_language,
                     seed=42,
                     output_root=resolved_output_root,
                     project_root=resolved_project_root,
                 ),
+            )
+        except AmplificationConfigurationError as error:
+            logger.warning("Trait Amplification configuration rejected", exc_info=True)
+            return _render_page(
+                request, registry=registry, display_root=display_root, status_code=400,
+                selected_characters=selected_characters, topic=topic_value,
+                turn_count=turn_count_value, provider=normalized_provider,
+                copilot_model=copilot_model_value, prompt_variant=prompt_variant,
+                copilot_selection_mode=selection_mode or "", copilot_fusion_tier=fusion_tier or "",
+                output_language=output_language, field_errors={"trait_amplification": str(error)},
+                error_message="Check the Trait Amplification configuration and submit again.",
             )
         except FileExistsError:
             logger.exception("Conversation run identifier collision")

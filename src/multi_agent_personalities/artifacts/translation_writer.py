@@ -9,7 +9,7 @@ import tempfile
 
 from multi_agent_personalities.models import ConversationRun
 from multi_agent_personalities.models.translation import ConversationTranslation
-from multi_agent_personalities.artifacts.conversation_writer import scenario_transcript_metadata
+from multi_agent_personalities.artifacts.conversation_writer import scenario_transcript_metadata, amplification_transcript_metadata
 
 
 def render_translation(translation: ConversationTranslation, run: ConversationRun) -> str:
@@ -25,6 +25,7 @@ def render_translation(translation: ConversationTranslation, run: ConversationRu
         f"**Reported translation model:** {translation.generation_metadata.model or 'unknown'}", "",
     ]
     sections.extend(scenario_transcript_metadata(run))
+    sections.extend(amplification_transcript_metadata(run))
     for source, translated in zip(run.messages, translation.messages, strict=True):
         sections.extend([
             f"## Turn {source.turn_index} — {source.speaker_name}", "",

@@ -39,6 +39,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--copilot-selection-mode", choices=("fixed", "fusion"))
     parser.add_argument("--copilot-fusion-tier", choices=("standard", "high", "max"))
     parser.add_argument("--prompt-variant", default="baseline_v1")
+    parser.add_argument("--trait-amplification", choices=("off", "behavioral_v1"), default="off")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output-root", type=Path, default=Path("outputs"))
     parser.add_argument("--run-id")
@@ -63,6 +64,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     or args.provider != "mock" or args.copilot_model is not None
                     or args.copilot_selection_mode is not None or args.copilot_fusion_tier is not None
                     or args.scenario is not None or args.information_mode is not None or args.evidence_rotation != 0
+                    or args.trait_amplification != "off"
                     or args.turn_count != 6 or args.prompt_variant != "baseline_v1" or args.seed != 42):
                 raise ValueError("--translate-run uses the persisted provider policy; omit generation options")
             try:
@@ -98,6 +100,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                if args.scenario is not None or args.information_mode is not None or args.evidence_rotation != 0 else {}),
             turn_count=args.turn_count,
             prompt_variant=args.prompt_variant,
+            **({"trait_amplification": args.trait_amplification} if args.trait_amplification != "off" else {}),
             seed=args.seed,
             output_root=args.output_root,
             run_id=args.run_id,

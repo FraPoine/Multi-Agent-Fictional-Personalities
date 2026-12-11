@@ -23,6 +23,16 @@ def scenario_transcript_metadata(run: ConversationRun) -> list[str]:
     ]
 
 
+def amplification_transcript_metadata(run: ConversationRun) -> list[str]:
+    """Only condition/version may leave the operator-only amplification record."""
+    if run.amplification_provenance is None:
+        return []
+    return [
+        f"**Trait Amplification:** {run.trait_amplification}  ",
+        f"**Amplification mechanism:** {run.amplification_provenance.mechanism_version}  ",
+    ]
+
+
 def _render_transcript(run: ConversationRun) -> str:
     """Render a stable human-readable view without changing message content."""
     metadata = [
@@ -59,6 +69,7 @@ def _render_transcript(run: ConversationRun) -> str:
 
     sections = metadata
     sections.extend(scenario_transcript_metadata(run))
+    sections.extend(amplification_transcript_metadata(run))
     for message in run.messages:
         sections.extend(
             [

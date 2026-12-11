@@ -85,6 +85,8 @@ def _load_run(directory, run_id):
 
 
 def _validate_run(run, scenario, config):
+    if run.amplification_provenance is not None:
+        raise ValueError(f"source run {run.run_id} uses Trait Amplification; frozen recognition benchmark requires unamplified runs")
     if run.scenario_provenance is not None:
         raise ValueError(f"source run {run.run_id} uses scenario extensions; frozen recognition benchmark requires free-topic runs")
     if run.model_selection is not None and run.model_selection.mode != "fixed":

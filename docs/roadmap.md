@@ -19,9 +19,16 @@ See [behavioral profile design](trait_amplification_profiles.md).
 Task 2 adds an optional typed profile at the single-reply/delegation boundary,
 operational-field-only rendering, independent template/content fingerprints and
 offline compatibility/isolation tests. See [runtime mechanism](trait_amplification_runtime.md).
-No improvement has been demonstrated. Task 3 remains pending: production profile
-selection, exact Persona binding, engine propagation, captured-source rendering
-and versioned run provenance. Production conversations remain unamplified.
+Task 3 integrates explicit off/behavioral_v1 selection, exact captured Persona
+binding, speaker-specific profile delivery, immutable prompt snapshots and
+backward-compatible operator provenance into the standard service/engine,
+persistence, CLI and Conversations web interface. See
+[conversation integration](trait_amplification_integration.md).
+Amplification remains off by default, requires authored profiles for every
+participant and rejects application-level synthetic Mock inputs. The frozen
+recognition benchmark explicitly excludes amplified runs. No improvement has
+been demonstrated; Task 4 controlled comparisons and behavioral review remain
+future work. No live experiment was executed for this integration.
 Later controlled comparisons should distinguish behavioral priorities from
 linguistic markers while preserving evidence discipline. Recognizability
 remains the primary quantitative evaluation goal; historical recognition

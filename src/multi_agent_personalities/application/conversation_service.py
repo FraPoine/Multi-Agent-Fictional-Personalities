@@ -11,6 +11,9 @@ from typing import Literal
 from pydantic import ValidationError
 
 from multi_agent_personalities.prompt_variants import validate_prompt_variant
+from multi_agent_personalities.behavioral_prompt_sources import TraitAmplification, validate_trait_amplification
+from multi_agent_personalities.models.behavioral_run import CapturedPersona
+from multi_agent_personalities.application.behavioral_selection import resolve_behavioral_profiles, AmplificationConfigurationError
 from multi_agent_personalities.scenario_execution import ScenarioSelection, resolve_scenario
 from multi_agent_personalities.scenario_information import cyclic_allocation
 from multi_agent_personalities.artifacts import save_conversation_run
@@ -167,6 +170,7 @@ def _load_personas(
     character_slugs: Sequence[str],
     project_root: Path,
     provenance: list[PersonaSource] | None = None,
+    captures: list[CapturedPersona] | None = None,
 ) -> list[Persona]:
     """Resolve and validate selected catalog personas before generation."""
     if isinstance(character_slugs, (str, bytes)) or not isinstance(
@@ -206,12 +210,17 @@ def _load_personas(
         ):
             raise ValueError(f"persona identity does not match {slug!r}")
         personas.append(persona)
-        if provenance is not None:
+        if provenance is not None or captures is not None:
             try:
                 source_path = config.live_persona_path.resolve().relative_to(project_root.resolve()).as_posix()
             except ValueError:
                 source_path = str(config.live_persona_path.resolve())
-            provenance.append(PersonaSource(character_id=persona.character_id, path=source_path, sha256=hashlib.sha256(raw).hexdigest()))
+            source_hash = hashlib.sha256(raw).hexdigest()
+            if provenance is not None:
+                provenance.append(PersonaSource(character_id=persona.character_id, path=source_path, sha256=source_hash))
+            if captures is not None:
+                captures.append(CapturedPersona(character_id=persona.character_id,
+                    source={"path": source_path, "sha256": source_hash}, content=raw.decode("utf-8")))
     return personas
 
 
@@ -228,6 +237,7 @@ def run_conversation(
     evidence_rotation: int = 0,
     turn_count: int,
     prompt_variant: str = "baseline_v1",
+    trait_amplification: TraitAmplification = "off",
     provider: str = "mock",
     copilot_model: str | None = None,
     copilot_selection_mode: str | None = None,
@@ -245,12 +255,15 @@ def run_conversation(
 ) -> ConversationResult:
     """Run and atomically persist a mock or live Copilot conversation."""
     validate_prompt_variant(prompt_variant)
+    validate_trait_amplification(trait_amplification)
     validate_output_language(output_language)
     if provider not in _SUPPORTED_PROVIDERS:
         supported = ", ".join(_SUPPORTED_PROVIDERS)
         raise ValueError(
             f"unsupported provider: {provider!r}. Supported: {supported}"
         )
+    if trait_amplification != "off" and provider == "mock":
+        raise AmplificationConfigurationError("Trait Amplification is incompatible with application mock synthetic Persona fixtures; use compatible Copilot Persona sources or set trait_amplification='off'")
     selection_config = ScenarioSelection(
         scenario_id=scenario_id, information_mode=information_mode, evidence_rotation=evidence_rotation,
     )
@@ -283,12 +296,24 @@ def run_conversation(
         validate_run_id(run_id)
 
     provenance: list[PersonaSource] = []
+    captures: list[CapturedPersona] = []
+    profiles = ()
     if provider == "mock":
         participants = _load_mock_participants(
             character_slugs, resolved_project_root
         )
     else:
-        personas = _load_personas(character_slugs, resolved_project_root, provenance)
+        try:
+            personas = _load_personas(character_slugs, resolved_project_root, provenance,
+                                      **({"captures": captures} if trait_amplification != "off" else {}))
+        except (ValueError, OSError) as error:
+            if trait_amplification == "off":
+                raise
+            raise AmplificationConfigurationError(
+                "Unable to load compatible Persona inputs for Trait Amplification; check selected characters and Persona configuration, or choose Off"
+            ) from error
+        if trait_amplification != "off":
+            profiles = resolve_behavioral_profiles(captures, project_root=resolved_project_root)
         fusion = selection is not None and selection.mode == "fusion"
         provider_options = ({"selection_mode": "fusion", "fusion_tier": selection.fusion_tier}
                             if fusion else {})
@@ -310,6 +335,8 @@ def run_conversation(
     run = simulate_chat(
         participants=participants,
         prompt_variant=prompt_variant,
+        **({"trait_amplification": trait_amplification, "behavioral_profiles": profiles,
+            "persona_snapshots": captures} if trait_amplification != "off" else {}),
         speaker_selector=(
             RoundRobinSelector()
             if speaker_selector is None
@@ -344,6 +371,7 @@ def run_mock_conversation(
     evidence_rotation: int = 0,
     turn_count: int,
     prompt_variant: str = "baseline_v1",
+    trait_amplification: TraitAmplification = "off",
     output_language: Literal["en", "it"] = "en",
     speaker_selector: SpeakerSelector | None = None,
     seed: int = 42,
@@ -360,7 +388,7 @@ def run_mock_conversation(
     return run_conversation(
         character_slugs=character_slugs, topic=topic, scenario_id=scenario_id,
         information_mode=information_mode, evidence_rotation=evidence_rotation,
-        turn_count=turn_count, prompt_variant=prompt_variant, provider="mock",
+        turn_count=turn_count, prompt_variant=prompt_variant, trait_amplification=trait_amplification, provider="mock",
         output_language=output_language, speaker_selector=speaker_selector, seed=seed,
         output_root=output_root, project_root=project_root, run_id=run_id,
         timestamp=timestamp, _save_run=_save_run, _translation_provider=_translation_provider,

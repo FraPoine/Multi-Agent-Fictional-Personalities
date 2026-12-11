@@ -1,9 +1,13 @@
 """Standalone behavioral intervention schemas; no loader or runtime dependencies."""
 
+from hashlib import sha256
+import json
 from pathlib import PurePosixPath
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
+
+from multi_agent_personalities.models.persona import Persona
 
 Text = Annotated[str, StringConstraints(strict=True, strip_whitespace=True, min_length=1)]
 Identifier = Annotated[str, StringConstraints(strict=True, pattern=r"^[a-z0-9]+(?:[_-][a-z0-9]+)*$")]
@@ -108,3 +112,36 @@ class BehavioralProfileCatalog(FrozenModel):
             if len(set(values)) != len(values):
                 raise ValueError(f"catalogue {field} values must be unique")
         return self
+
+
+def validate_behavioral_persona(profile: BehavioralProfile, raw: bytes) -> Persona:
+    """Verify exact captured Persona bytes and every supporting reference, without I/O."""
+    if sha256(raw).hexdigest() != profile.source_persona.sha256:
+        raise ValueError("source Persona fingerprint does not match behavioral profile")
+    persona = Persona.model_validate_json(raw)
+    if persona.character_id != profile.character_id:
+        raise ValueError("behavioral profile character does not match source Persona")
+    for tendency in profile.tendencies:
+        for ref in tendency.authorship.persona_refs:
+            value = getattr(persona, ref.field)
+            if ref.index is not None:
+                if ref.index >= len(value):
+                    raise ValueError(f"unknown Persona field index: {ref.field}[{ref.index}]")
+                value = value[ref.index]
+            if value != ref.quote:
+                raise ValueError(f"supporting Persona quote mismatch in {tendency.tendency_id}: {ref.field}")
+    return persona
+
+
+def behavioral_profile_sha256(profile: BehavioralProfile) -> str:
+    """Hash all validated profile content, including operator-only provenance.
+
+    Sorted compact JSON matches the scenario-content convention. Tendency and
+    reference order are retained; YAML layout does not enter this fingerprint.
+    This is not a fingerprint of a rendered prompt or a source-Persona check.
+    """
+    if not isinstance(profile, BehavioralProfile):
+        raise ValueError("behavioral_profile must be a BehavioralProfile")
+    content = json.dumps(profile.model_dump(mode="json"), sort_keys=True,
+                         separators=(",", ":"), ensure_ascii=False)
+    return sha256(content.encode("utf-8")).hexdigest()

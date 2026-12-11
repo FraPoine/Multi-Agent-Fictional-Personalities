@@ -1,5 +1,6 @@
 """Selector-driven conversation simulation engine."""
 
+from dataclasses import replace
 from datetime import datetime, timezone
 from contextlib import nullcontext
 from functools import partial
@@ -14,7 +15,13 @@ from multi_agent_personalities.prompt_variants import (
     validate_prompt_variant,
 )
 
-from multi_agent_personalities.models.conversation import ConversationRun
+from multi_agent_personalities.models.conversation import ConversationRun, PersonaSource
+from multi_agent_personalities.models.behavioral_profile import BehavioralProfile, BehavioralProfileCatalog
+from multi_agent_personalities.models.behavioral_run import CapturedPersona, BehavioralProfileBinding, AmplificationProvenance
+from multi_agent_personalities.behavioral_prompt_sources import (
+    TraitAmplification, validate_trait_amplification, BEHAVIORAL_AMPLIFICATION_VERSION,
+    amplification_template_name, behavioral_profile_sha256,
+)
 from multi_agent_personalities.models.scenario import Scenario, InformationAllocation
 from multi_agent_personalities.models.scenario_run import (
     ScenarioProvenance, PromptSource, scenario_sha256, source_sha256,
@@ -59,6 +66,9 @@ def simulate_chat(
     allocation: InformationAllocation | None = None,
     information_mode: str | None = None,
     evidence_rotation: int = 0,
+    trait_amplification: TraitAmplification = "off",
+    behavioral_profiles: Sequence[BehavioralProfile] = (),
+    persona_snapshots: Sequence[CapturedPersona] = (),
 ) -> ConversationRun:
     """Generate a complete conversation using an injected speaker selector.
 
@@ -67,12 +77,18 @@ def simulate_chat(
     timing can be introduced later without clock calls inside the turn loop.
     """
     validate_prompt_variant(prompt_variant)
+    validate_trait_amplification(trait_amplification)
+    amplified = trait_amplification != "off"
+    if not amplified and (behavioral_profiles or persona_snapshots):
+        raise ValueError("behavioral profiles and Persona snapshots require amplification to be enabled")
     using_standard_reply_generator = (
         turn_reply_generator is None
         or turn_reply_generator is generate_participant_reply
     )
     if not using_standard_reply_generator and prompt_variant != "baseline_v1":
         raise ValueError("prompt variants require the standard reply generator")
+    if amplified and not using_standard_reply_generator:
+        raise ValueError("amplification requires the standard reply generator")
     if scenario is not None and not using_standard_reply_generator:
         raise ValueError("scenario context requires the standard reply generator")
     if scenario is None and allocation is not None:
@@ -93,6 +109,32 @@ def simulate_chat(
     )
     if len(participant_ids) != len(set(participant_ids)):
         raise ValueError("participants must have unique character_id values")
+    bindings = ()
+    if amplified:
+        if (not isinstance(behavioral_profiles, Sequence) or not behavioral_profiles
+                or any(not isinstance(p, BehavioralProfile) for p in behavioral_profiles)):
+            raise ValueError("amplification requires one validated behavioral profile per participant")
+        BehavioralProfileCatalog(profiles=tuple(behavioral_profiles))
+        if (not isinstance(persona_snapshots, Sequence)
+                or any(not isinstance(p, CapturedPersona) for p in persona_snapshots)):
+            raise ValueError("amplification requires captured Persona inputs")
+        profiles_by_id = {p.character_id: p for p in behavioral_profiles}
+        captures_by_id = {p.character_id: p for p in persona_snapshots}
+        if (set(profiles_by_id) != set(participant_ids) or set(captures_by_id) != set(participant_ids)
+                or len(persona_snapshots) != len(participant_ids)):
+            raise ValueError("amplification requires exactly one matching profile and Persona snapshot per participant")
+        bindings = tuple(BehavioralProfileBinding(
+            character_id=identity, profile_snapshot=profiles_by_id[identity],
+            profile_content_sha256=behavioral_profile_sha256(profiles_by_id[identity]),
+            persona_snapshot=captures_by_id[identity],
+        ) for identity in participant_ids)
+        captured_participants = []
+        for participant, binding in zip(participants, bindings):
+            captured_persona = binding.persona_snapshot.persona()
+            if captured_persona != participant.persona:
+                raise ValueError("runtime Persona must match the exact captured Persona input")
+            captured_participants.append(replace(participant, persona=captured_persona))
+        participants = tuple(captured_participants)
     participant_by_id = {
         participant.character_id: participant for participant in participants
     }
@@ -128,6 +170,8 @@ def simulate_chat(
     )
 
     scenario_provenance = None
+    amplification_provenance = None
+    captured_sources = ()
     if scenario is not None:
         if topic != scenario_topic(scenario):
             raise ValueError("scenario topic must contain only the trusted public fields")
@@ -138,25 +182,37 @@ def simulate_chat(
             raise ValueError("allocation must match engine participant order")
         if allocation != cyclic_allocation(scenario, participant_ids, rotation=evidence_rotation):
             raise ValueError("allocation must match the declared evidence rotation")
-        names = PROMPT_SOURCES[prompt_variant] + _sources(SCENARIO_CONTEXT_VERSION, SCENARIO_POLICY_VERSION)
-        sources = tuple(PromptSource(path=name, content=(PROMPT_DIRECTORY / name).read_bytes().decode("utf-8"))
-                        for name in names)
-        template_hash = source_sha256(sources[:len(PROMPT_SOURCES[prompt_variant])])
-        scenario_provenance = ScenarioProvenance(
-            scenario_id=scenario.scenario_id, scenario_version=scenario.version,
-            scenario_content_sha256=scenario_sha256(scenario), scenario_snapshot=scenario,
-            information_mode=selection.information_mode or "shared", evidence_rotation=evidence_rotation,
-            participant_ids=participant_ids, allocation=allocation,
-            scenario_context_sha256=source_sha256(sources[len(PROMPT_SOURCES[prompt_variant]):]),
-            prompt_sources=sources,
-        )
+    if scenario is not None or amplified:
+        dialogue_names = PROMPT_SOURCES[prompt_variant]
+        scenario_names = _sources(SCENARIO_CONTEXT_VERSION, SCENARIO_POLICY_VERSION) if scenario is not None else ()
+        amplification_names = (amplification_template_name(BEHAVIORAL_AMPLIFICATION_VERSION),) if amplified else ()
+        names = dialogue_names + scenario_names + amplification_names
+        captured_sources = tuple(PromptSource(path=name, content=(PROMPT_DIRECTORY / name).read_bytes().decode("utf-8"))
+                                 for name in names)
+        count = len(dialogue_names)
+        template_hash = source_sha256(captured_sources[:count])
+        if scenario is not None:
+            scenario_sources = captured_sources[:count + len(scenario_names)]
+            scenario_provenance = ScenarioProvenance(
+                scenario_id=scenario.scenario_id, scenario_version=scenario.version,
+                scenario_content_sha256=scenario_sha256(scenario), scenario_snapshot=scenario,
+                information_mode=selection.information_mode or "shared", evidence_rotation=evidence_rotation,
+                participant_ids=participant_ids, allocation=allocation,
+                scenario_context_sha256=source_sha256(scenario_sources[count:]),
+                prompt_sources=scenario_sources,
+            )
+        if amplified:
+            amplification_provenance = AmplificationProvenance(
+                bindings=bindings, prompt_sources=captured_sources[:count] + captured_sources[-1:],
+                amplification_template_sha256=source_sha256(captured_sources[-1:]),
+            )
 
-    # Scenario runs render exclusively from this captured source snapshot. Files
+    # Scenario and amplified runs render exclusively from captured sources. Files
     # edited during generation cannot silently change prompts or their hashes.
-    with (TemporaryDirectory(prefix="scenario-prompts-") if scenario_provenance is not None else nullcontext(None)) as temporary:
+    with (TemporaryDirectory(prefix="scenario-prompts-") if captured_sources else nullcontext(None)) as temporary:
         directory = Path(temporary) if temporary is not None else None
-        if scenario_provenance is not None:
-            for source in scenario_provenance.prompt_sources:
+        if captured_sources:
+            for source in captured_sources:
                 path = directory / source.path
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(source.content.encode("utf-8"))
@@ -182,8 +238,9 @@ def simulate_chat(
                         scenario, allocation, participant_id=selected_character_id,
                         information_mode=scenario_provenance.information_mode,
                     ),
-                    "_prompt_directory": directory,
                 } if scenario_provenance is not None else {}),
+                **({"_prompt_directory": directory} if directory is not None else {}),
+                **({"behavioral_profile": profiles_by_id[selected_character_id]} if amplified else {}),
             )
             if not isinstance(generated_message, Message):
                 raise ValueError("turn reply generator must return a Message")
@@ -277,4 +334,8 @@ def simulate_chat(
             observed_models=observed_models,
             unattributed_turn_count=unattributed_turn_count,
             **({"scenario_provenance": scenario_provenance} if scenario_provenance is not None else {}),
+            **({"amplification_provenance": amplification_provenance,
+                "persona_sources": tuple(PersonaSource(character_id=b.character_id,
+                    path=b.persona_snapshot.source.path, sha256=b.persona_snapshot.source.sha256)
+                    for b in bindings)} if amplified else {}),
         )

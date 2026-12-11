@@ -1,13 +1,13 @@
 """Explicit offline loading and source validation for behavioral profiles."""
 
 from collections.abc import Sequence
-from hashlib import sha256
 from pathlib import Path
 
 import yaml
 
-from multi_agent_personalities.models.behavioral_profile import BehavioralProfile, BehavioralProfileCatalog
-from multi_agent_personalities.models.persona import Persona
+from multi_agent_personalities.models.behavioral_profile import (
+    BehavioralProfile, BehavioralProfileCatalog, validate_behavioral_persona,
+)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 PROFILE_DIRECTORY = PROJECT_ROOT / "configs/behavioral_profiles"
@@ -31,11 +31,14 @@ class _UniqueKeyLoader(yaml.SafeLoader):
 def load_behavioral_profile(
     path: Path, *, project_root: Path = PROJECT_ROOT,
     expected_character_id: str | None = None,
+    source_persona_bytes: bytes | None = None,
 ) -> BehavioralProfile:
     """Load one definition and verify identity, exact Persona bytes and field references.
 
     No alternate source, Persona regeneration, provider construction or fallback
     profile is attempted. Source paths are resolved only beneath project_root.
+    Orchestration may supply already captured source_persona_bytes to avoid a
+    second source read; it must also bind the declared path to its captured path.
     """
     try:
         data = yaml.load(Path(path).read_text(encoding="utf-8"), Loader=_UniqueKeyLoader)
@@ -49,23 +52,10 @@ def load_behavioral_profile(
     if not source_path.is_relative_to(root):
         raise ValueError("source Persona path escapes project root")
     try:
-        raw = source_path.read_bytes()
+        raw = source_path.read_bytes() if source_persona_bytes is None else source_persona_bytes
     except OSError as error:
         raise ValueError(f"unable to read source Persona: {profile.source_persona.path}") from error
-    if sha256(raw).hexdigest() != profile.source_persona.sha256:
-        raise ValueError("source Persona fingerprint does not match behavioral profile")
-    persona = Persona.model_validate_json(raw)
-    if persona.character_id != profile.character_id:
-        raise ValueError("behavioral profile character does not match source Persona")
-    for tendency in profile.tendencies:
-        for ref in tendency.authorship.persona_refs:
-            value = getattr(persona, ref.field)
-            if ref.index is not None:
-                if ref.index >= len(value):
-                    raise ValueError(f"unknown Persona field index: {ref.field}[{ref.index}]")
-                value = value[ref.index]
-            if value != ref.quote:
-                raise ValueError(f"supporting Persona quote mismatch in {tendency.tendency_id}: {ref.field}")
+    validate_behavioral_persona(profile, raw)
     return profile
 
 

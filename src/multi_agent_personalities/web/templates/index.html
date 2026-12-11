@@ -179,6 +179,19 @@
                     {% endif %}
                 </div>
 
+                <div class="form-group">
+                    <label class="field-label" for="trait-amplification">Trait Amplification</label>
+                    <select class="form-control" id="trait-amplification" name="trait_amplification"
+                        {% if field_errors.get("trait_amplification") %}aria-invalid="true" aria-describedby="trait-amplification-error"{% endif %}>
+                        <option value="off"{% if trait_amplification_value == "off" %} selected{% endif %}>Off</option>
+                        <option value="behavioral_v1"{% if trait_amplification_value == "behavioral_v1" %} selected{% endif %}>Behavioral V1</option>
+                    </select>
+                    <p class="field-note">Behavioral V1 requires authored profiles and compatible Copilot Personas. Mock Personas are incompatible. Behavioral effects remain experimental.</p>
+                    {% if field_errors.get("trait_amplification") %}
+                    <p class="field-error" id="trait-amplification-error">{{ field_errors.get("trait_amplification") }}</p>
+                    {% endif %}
+                </div>
+
                 <section class="provider-card" aria-label="Provider configuration">
                     <div class="provider-row">
                         <label class="field-label" for="provider">Provider</label>
@@ -307,6 +320,7 @@
                     {% if conversation_result.translation_error %}
                         <p role="alert">{{ conversation_result.translation_error }}</p>
                     {% endif %}
+                    <p>Trait Amplification: {{ conversation_result.run.trait_amplification }}{% if conversation_result.run.amplification_provenance %}; mechanism {{ conversation_result.run.amplification_provenance.mechanism_version }}{% endif %}.</p>
                     <p>Viewing: {{ 'Italian translation' if displayed_language == 'it' else 'Original English' }}.</p>
                     <h3>{{ displayed_topic }}</h3>
                     <nav aria-label="Available transcript languages">

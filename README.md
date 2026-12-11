@@ -36,8 +36,11 @@ behavioral personality differentiation still present. These are exploratory
 observations, not statistically significant or causal results. Trait Amplification
 [Task 1](docs/trait_amplification_profiles.md) provides three source-validated
 behavioral profiles. [Task 2](docs/trait_amplification_runtime.md) adds an optional
-single-reply amplification mechanism with offline compatibility and isolation
-tests. Production orchestration and experimental validation remain pending.
+single-reply amplification mechanism. [Task 3](docs/trait_amplification_integration.md)
+integrates explicit off/behavioral_v1 selection, exact Persona binding, captured
+sources and persisted provenance into the standard pipeline, CLI and web UI.
+It is off by default; application Mock Personas are incompatible when enabled.
+Behavioral effects and experimental validation remain unverified.
 Recognizability remains the primary quantitative evaluation objective.
 
 The normal investigation lobby exposes exactly three validated English demo
@@ -558,6 +561,7 @@ guaranteed to be committed.
 - [Distributed Information qualitative findings and closure](docs/distributed_information_results.md)
 - [Trait Amplification behavioral profiles (Task 1)](docs/trait_amplification_profiles.md)
 - [Trait Amplification single-reply mechanism (Task 2)](docs/trait_amplification_runtime.md)
+- [Trait Amplification conversation integration (Task 3)](docs/trait_amplification_integration.md)
 - [Roadmap](docs/roadmap.md)
 - [Sprint 4 plan](docs/sprint_4_plan.md)
 - [Sprint 4 smoke test](docs/sprint_4_smoke_test.md)

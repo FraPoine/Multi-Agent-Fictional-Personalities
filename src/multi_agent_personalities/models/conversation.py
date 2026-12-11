@@ -11,10 +11,13 @@ from pydantic import (
     StringConstraints,
     field_validator,
     model_validator,
+    model_serializer,
 )
 
 from multi_agent_personalities.prompt_variants import PromptVariant, PROMPT_SOURCES
 from multi_agent_personalities.models.scenario_run import ScenarioProvenance, source_sha256
+from multi_agent_personalities.models.behavioral_run import AmplificationProvenance
+from multi_agent_personalities.behavioral_versions import amplification_template_name
 from multi_agent_personalities.scenario_prompt_sources import _sources
 from multi_agent_personalities.models.scenario import scenario_topic
 from multi_agent_personalities.models.message import Message
@@ -61,6 +64,20 @@ class ConversationRun(BaseModel):
     observed_models: tuple[NonEmptyStr, ...] | None = None
     unattributed_turn_count: Annotated[int, Field(strict=True, ge=0)] | None = None
     scenario_provenance: ScenarioProvenance | None = None
+    amplification_provenance: AmplificationProvenance | None = None
+
+    @property
+    def trait_amplification(self) -> str:
+        return self.amplification_provenance.condition if self.amplification_provenance else "off"
+
+    @model_serializer(mode="wrap")
+    def serialize_compatible(self, handler):
+        data = handler(self)
+        # Preserve historical disabled serialization, including canonical bytes
+        # consumed by frozen benchmark and translation artifact fingerprints.
+        if self.amplification_provenance is None:
+            data.pop("amplification_provenance", None)
+        return data
 
     @field_validator("character_ids")
     @classmethod
@@ -115,6 +132,29 @@ class ConversationRun(BaseModel):
         if self.persona_sources is not None:
             if tuple(item.character_id for item in self.persona_sources) != self.character_ids:
                 raise ValueError("persona sources must match participant order")
+        if self.amplification_provenance is not None:
+            amplification = self.amplification_provenance
+            if self.prompt_variant is None or self.persona_sources is None:
+                raise ValueError("amplified runs require dialogue and Persona source provenance")
+            if tuple(b.character_id for b in amplification.bindings) != self.character_ids:
+                raise ValueError("amplification bindings must match participant order")
+            expected_paths = PROMPT_SOURCES[self.prompt_variant] + (
+                amplification_template_name(amplification.mechanism_version),
+            )
+            if tuple(s.path for s in amplification.prompt_sources) != expected_paths:
+                raise ValueError("amplification snapshot must match the selected dialogue sources")
+            if source_sha256(amplification.prompt_sources[:-1]) != self.prompt_template_sha256:
+                raise ValueError("amplified dialogue fingerprint must match snapshot")
+            for binding, source in zip(amplification.bindings, self.persona_sources):
+                captured = binding.persona_snapshot
+                if (source.character_id, source.path, source.sha256) != (
+                    captured.character_id, captured.source.path, captured.source.sha256,
+                ):
+                    raise ValueError("amplification must match run Persona provenance")
+            if self.scenario_provenance is not None:
+                count = len(PROMPT_SOURCES[self.prompt_variant])
+                if amplification.prompt_sources[:-1] != self.scenario_provenance.prompt_sources[:count]:
+                    raise ValueError("amplification and scenario dialogue snapshots must agree")
         fusion = self.model_selection is not None and self.model_selection.mode == "fusion"
         if self.model_selection is None and any(
             message.generation_metadata is not None
