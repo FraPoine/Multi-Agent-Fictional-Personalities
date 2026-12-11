@@ -15,10 +15,13 @@ has no shared-condition comparison.
 Trait Amplification Task 1 is complete: three immutable, source-validated
 behavioral profiles define twelve conditional tendencies for Holmes, Poirot and
 Layton, with offline loading, regression tests and an operator evidence record.
-See [behavioral profile design](trait_amplification_profiles.md). The definitions
-remain separate from runtime prompts; no improvement has been demonstrated.
-Task 2 remains pending: explicit optional runtime integration, operational-field
-rendering that excludes authorship/provenance, and versioned run provenance.
+See [behavioral profile design](trait_amplification_profiles.md).
+Task 2 adds an optional typed profile at the single-reply/delegation boundary,
+operational-field-only rendering, independent template/content fingerprints and
+offline compatibility/isolation tests. See [runtime mechanism](trait_amplification_runtime.md).
+No improvement has been demonstrated. Task 3 remains pending: production profile
+selection, exact Persona binding, engine propagation, captured-source rendering
+and versioned run provenance. Production conversations remain unamplified.
 Later controlled comparisons should distinguish behavioral priorities from
 linguistic markers while preserving evidence discipline. Recognizability
 remains the primary quantitative evaluation goal; historical recognition
